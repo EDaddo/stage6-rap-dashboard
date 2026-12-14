@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 6 Analysis &amp; SD1 Dashboard — West Wallsend Assessment Team</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Brand & Navigation Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 56" width="44" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 4C26 14 23 26 32 46C41 26 38 14 32 4Z" fill="#6EC1F6"/>
+            <path d="M16 14C14 27 19 39 30 46C24 33 22 22 16 14Z" fill="#AEE0FF"/>
+            <path d="M48 14C50 27 45 39 34 46C40 33 42 22 48 14Z" fill="#AEE0FF"/>
+            <path d="M8 28C11 39 20 46 31 48C21 41 14 35 8 28Z" fill="#D9F0FF"/>
+            <path d="M56 28C53 39 44 46 33 48C43 41 50 35 56 28Z" fill="#D9F0FF"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-eyebrow">West Wallsend High School &bull; Assessment Team</div>
+          <h1 class="brand-title">Stage 6 Analysis &amp; Strategic Direction 1</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="view-switcher" role="tablist" aria-label="Dashboard Scope">
+          <button type="button" class="view-btn active" id="btnViewCourse" data-scope="course">Course Workspace</button>
+          <button type="button" class="view-btn" id="btnViewSchool" data-scope="school">Assessment Team Hub</button>
+        </div>
+        <button type="button" class="view-btn" id="btnRefreshSp" title="Refresh courses from SharePoint List" style="display:none; background:rgba(255,255,255,0.14); color:#fff;">Refresh SharePoint</button>
+        <button type="button" class="save-pill" id="btnSpSyncModal" style="cursor:pointer;" title="Configure SharePoint List Sync">Storage: Local</button>
+        <span class="save-pill" id="saveIndicator" title="All changes save automatically">Saved</span>
+      </div>
+    </div>
+
+    <!-- SD1 Strategic Banner -->
+    <div class="sd1-banner">
+      <div class="sd1-banner-inner">
+        <div class="sd1-pill">
+          <strong>Strategic Direction 1 – Learning Intentions:</strong>
+          Increase proportion of students in Top 3 HSC Bands (Bands 4–6) vs. 2022–2023 baseline
+        </div>
+        <div class="sd1-how">
+          <span>How?</span> Strengthen explicit instruction, feedback &amp; moderation practices
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-container">
+    <!-- ==================== COURSE WORKSPACE VIEW ==================== -->
+    <section id="courseWorkspaceView">
+      <!-- Course Toolbar -->
+      <div class="toolbar-card">
+        <div class="toolbar-left">
+          <label class="field-inline">
+            <span class="field-label-sm">Active Course</span>
+            <select id="courseSelector" class="select-lg"></select>
+          </label>
+          <button type="button" class="btn btn-primary" id="btnNewCourse">+ New Course</button>
+          <button type="button" class="btn btn-outline" id="btnDuplicateCourse" title="Duplicate for a new cohort or year">Duplicate</button>
+          <button type="button" class="btn btn-ghost-danger" id="btnDeleteCourse" title="Delete selected course">Delete</button>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-accent" id="btnOpenRapModal">Upload / Paste HSC RAP</button>
+          <button type="button" class="btn btn-outline" id="btnExportJson">Export JSON</button>
+          <label class="btn btn-outline file-btn">
+            Import / Merge JSON
+            <input type="file" id="inputImportJson" accept=".json" hidden />
+          </label>
+          <button type="button" class="btn btn-outline" id="btnPrintReport">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <!-- Course Metadata Header (from Word doc top table) -->
+      <section class="course-meta-card" id="courseMetaCard">
+        <div class="meta-grid">
+          <div class="meta-field">
+            <label for="metaCourseName">Course (NESA Stage 6)</label>
+            <select id="metaCourseName"></select>
+          </div>
+          <div class="meta-field">
+            <label for="metaTeacher">Teacher(s)</label>
+            <input type="text" id="metaTeacher" placeholder="e.g. J. Smith" />
+          </div>
+          <div class="meta-field">
+            <label for="metaHscYear">HSC Year</label>
+            <select id="metaHscYear">
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label for="metaCohortSize">Cohort Size (Students)</label>
+            <input type="number" id="metaCohortSize" min="1" max="300" placeholder="e.g. 28" />
+          </div>
+          <div class="meta-field">
+            <label for="metaBaselineTop3">2022–23 Top 3 Bands Baseline (%)</label>
+            <input type="number" id="metaBaselineTop3" min="0" max="100" step="0.1" placeholder="e.g. 48" />
+          </div>
+          <div class="meta-field">
+            <label for="metaTargetTop3">SD1 Target Top 3 Bands (%)</label>
+            <input type="number" id="metaTargetTop3" min="0" max="100" step="0.1" placeholder="e.g. 60" />
+          </div>
+        </div>
+
+        <!-- SD1 5 Success Criteria Strip -->
+        <div class="sd1-criteria-strip" id="sd1CriteriaStrip"></div>
+      </section>
+
+      <!-- Data Collection Stage Tabs -->
+      <nav class="stage-tabs" id="stageTabs" role="tablist" aria-label="Data Collection Checkpoints"></nav>
+
+      <!-- Dynamic Tab Content Area -->
+      <div id="tabContentHost" class="tab-content-host"></div>
+    </section>
+
+    <!-- ==================== WHOLE-SCHOOL ASSESSMENT TEAM HUB ==================== -->
+    <section id="schoolHubView" class="hidden">
+      <div id="schoolHubHost"></div>
+    </section>
+  </main>
+
+  <!-- ==================== RAP UPLOAD / PASTE MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="rapModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="rapModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="rapModalTitle">Import NESA Schools Online RAP Data</h2>
+          <p class="modal-subtitle">Upload a CSV/TSV/HTML-XLS export or copy &amp; paste directly from Schools Online RAP tables to auto-populate the Post-HSC section.</p>
+        </div>
+        <button type="button" class="btn-icon" id="btnCloseRapModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="rap-controls-row">
+          <div class="form-group">
+            <label for="rapReportTypeSelect">RAP Report Type</label>
+            <select id="rapReportTypeSelect">
+              <option value="auto">Auto-detect from file / pasted data (Recommended)</option>
+              <option value="itemAnalysis">Item Analysis Table (Q, Marks, State, School)</option>
+              <option value="principalsList">Principal's Results List (Student Marks, Bands, Course Ranks)</option>
+              <option value="groupStats">School Group Statistics (Means, SDs, Variance, Z-Score)</option>
+              <option value="components">Components Report (Mandatory Components &amp; Weightings)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rapFileInput">Upload File (.csv, .tsv, .txt, .xls)</label>
+            <input type="file" id="rapFileInput" accept=".csv,.tsv,.txt,.xls,.html,.htm" />
+          </div>
+        </div>
+
+        <div class="rap-sample-bar">
+          <span>Testing before Dec 16 HSC release? Load a sample RAP export:</span>
+          <button type="button" class="btn btn-sm btn-outline" data-sample-rap="itemAnalysis">Sample Item Analysis</button>
+          <button type="button" class="btn btn-sm btn-outline" data-sample-rap="principalsList">Sample Principal's List</button>
+          <button type="button" class="btn btn-sm btn-outline" data-sample-rap="groupStats">Sample Group Stats</button>
+        </div>
+
+        <div class="form-group">
+          <label for="rapPasteArea">Or Paste Table / CSV Data Directly Below</label>
+          <textarea id="rapPasteArea" rows="8" placeholder="Copy cells from Excel or NESA Schools Online RAP (Ctrl+C / Cmd+C) and paste here (Ctrl+V / Cmd+V)..."></textarea>
+        </div>
+
+        <div id="rapPreviewBox" class="rap-preview hidden"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnParseRapPreview">Preview Parsed Data</button>
+        <button type="button" class="btn btn-primary" id="btnApplyRapData" disabled>Apply to Course</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NEW COURSE MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="newCourseModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="newCourseModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="newCourseModalTitle">Add Stage 6 Course</h2>
+        <button type="button" class="btn-icon" id="btnCloseNewCourseModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="newCourseSelect">Select Course</label>
+          <select id="newCourseSelect"></select>
+        </div>
+        <div class="form-group hidden" id="customCourseNameGroup">
+          <label for="newCustomCourseName">Custom Course Name</label>
+          <input type="text" id="newCustomCourseName" placeholder="e.g. Earth and Environmental Science" />
+        </div>
+        <div class="form-group">
+          <label for="newCourseTeacher">Teacher(s)</label>
+          <input type="text" id="newCourseTeacher" placeholder="e.g. A. Taylor" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="newCourseYear">HSC Year</label>
+            <select id="newCourseYear">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newCourseCohort">Cohort Size</label>
+            <input type="number" id="newCourseCohort" min="1" max="300" placeholder="e.g. 24" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelNewCourse">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmNewCourse">Create Course</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHAREPOINT / MICROSOFT SYNC MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="spModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="spModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="spModalTitle">Microsoft 365 / SharePoint List Sync</h2>
+          <p class="modal-subtitle">Store and sync all staff courses in a single SharePoint List using teachers' Microsoft logins.</p>
+        </div>
+        <button type="button" class="btn-icon" id="btnCloseSpModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="spModeSelect">Storage &amp; Sync Mode</label>
+          <select id="spModeSelect">
+            <option value="local">Local Browser Only (this device)</option>
+            <option value="sharepoint">SharePoint List (Direct Microsoft 365 Session — Recommended when hosted in SharePoint)</option>
+            <option value="powerautomate">Power Automate HTTP Flows (Works from Teams tab / external link)</option>
+          </select>
+        </div>
+
+        <div id="spDirectFields">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="spSiteUrl">SharePoint Site URL</label>
+              <input type="text" id="spSiteUrl" placeholder="https://yourtenant.sharepoint.com/sites/Assessment" />
+            </div>
+            <div class="form-group">
+              <label for="spListName">SharePoint List Name</label>
+              <input type="text" id="spListName" value="Stage6_SD1_Courses" placeholder="Stage6_SD1_Courses" />
+            </div>
+          </div>
+        </div>
+
+        <div id="spFlowFields" class="hidden">
+          <div class="form-group">
+            <label for="spFlowLoadUrl">Power Automate GET (Load All Courses) URL</label>
+            <input type="text" id="spFlowLoadUrl" placeholder="https://prod-xx.australiaeast.logic.azure.com/workflows/..." />
+          </div>
+          <div class="form-group">
+            <label for="spFlowSaveUrl">Power Automate POST (Create / Update Course) URL</label>
+            <input type="text" id="spFlowSaveUrl" placeholder="https://prod-xx.australiaeast.logic.azure.com/workflows/..." />
+          </div>
+          <div class="form-group">
+            <label for="spFlowDeleteUrl">Power Automate POST (Delete Course) URL (Optional)</label>
+            <input type="text" id="spFlowDeleteUrl" placeholder="https://prod-xx.australiaeast.logic.azure.com/workflows/..." />
+          </div>
+        </div>
+
+        <div class="callout" style="margin-top:10px;">
+          <strong>SharePoint List Setup (5 columns in <code>Stage6_SD1_Courses</code>):</strong>
+          <ul style="margin:6px 0 0; padding-left:18px; font-size:0.83rem;">
+            <li><code>Title</code> (built-in Single line of text)</li>
+            <li><code>CourseId</code> (Single line of text)</li>
+            <li><code>CourseName</code> (Single line of text)</li>
+            <li><code>Teacher</code> (Single line of text)</li>
+            <li><code>HSCYear</code> (Single line of text)</li>
+            <li><code>CourseJson</code> (<strong>Multiple lines of text &rarr; Plain text</strong> — turn off Enhanced Rich Text!)</li>
+          </ul>
+          <p style="margin:6px 0 0; font-size:0.82rem;">Upload <code>Stage6_SD1_Dashboard.aspx</code> to your SharePoint <strong>Site Assets</strong> library and open it from there (or pin that SharePoint URL as a Microsoft Teams tab).</p>
+        </div>
+
+        <div id="spStatusBox" class="rap-preview hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnSpTestPull">Test &amp; Pull Courses</button>
+        <button type="button" class="btn btn-accent" id="btnSpPushAll">Push Local Courses to SharePoint</button>
+        <button type="button" class="btn btn-primary" id="btnSpSaveConfig">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print-only Full Word-Document Style Report Container -->
+  <div id="printReportHost" class="print-only"></div>
+
+  <script src="data.js"></script>
+  <script src="rap-parser.js"></script>
+  <script src="sharepoint-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
