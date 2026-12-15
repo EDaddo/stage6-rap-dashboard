@@ -52,16 +52,28 @@ window.RAP_DATA = (function () {
         { name: "Module C: The Craft of Writing", weighting: 20 },
         { name: "Unseen Texts / Comprehension", weighting: 20 }
       ],
+      prelimTopics: [
+        "Reading to Write: Transition to English Standard",
+        "Module A: Contemporary Possibilities",
+        "Module B: Close Study of Literature",
+        "Unseen Texts & Writing Skills"
+      ],
+      hscTopics: [
+        "Common Module: Texts and Human Experiences",
+        "Module A: Language, Identity and Culture",
+        "Module B: Close Study of Literature",
+        "Module C: The Craft of Writing",
+        "Paper 1 Section I: Unseen Texts",
+        "Paper 1 Section II: Extended Response"
+      ],
       topics: [
         "Common Module: Texts and Human Experiences",
         "Module A: Language, Identity and Culture",
         "Module B: Close Study of Literature",
         "Module C: The Craft of Writing",
         "Paper 1 Section I: Unseen Texts",
-        "Paper 1 Section II: Extended Response",
-        "Preliminary: Reading to Write",
-        "Preliminary: Contemporary Possibilities",
-        "Preliminary: Close Study of Literature"
+        "Reading to Write: Transition to English Standard",
+        "Contemporary Possibilities"
       ]
     },
     {
@@ -75,25 +87,49 @@ window.RAP_DATA = (function () {
         { name: "Module C: The Craft of Writing", weighting: 20 },
         { name: "Unseen Texts / Comprehension", weighting: 20 }
       ],
+      prelimTopics: [
+        "Reading to Write: Transition to English Advanced",
+        "Module A: Narratives that Shape our World",
+        "Module B: Critical Study of Literature",
+        "Unseen Texts & Writing Skills"
+      ],
+      hscTopics: [
+        "Common Module: Texts and Human Experiences",
+        "Module A: Textual Conversations",
+        "Module B: Critical Study of Literature",
+        "Module C: The Craft of Writing",
+        "Paper 1 Section I: Unseen Texts",
+        "Paper 1 Section II: Extended Response"
+      ],
       topics: [
         "Common Module: Texts and Human Experiences",
         "Module A: Textual Conversations",
         "Module B: Critical Study of Literature",
         "Module C: The Craft of Writing",
         "Paper 1 Section I: Unseen Texts",
-        "Preliminary: Reading to Write",
-        "Preliminary: Narratives that Shape our World",
-        "Preliminary: Critical Study of Literature"
+        "Reading to Write: Transition to English Advanced",
+        "Narratives that Shape our World"
       ]
     },
     {
       name: "English Studies",
       faculty: "English",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Mandatory Module: Achieving through English / Reading to Write",
+        "Elective Modules",
+        "Literacy, Comprehension & Everyday Texts"
+      ],
+      hscTopics: [
+        "Mandatory Module: Texts and Human Experiences (or Narrative & Human Experiences)",
+        "Elective Modules",
+        "Writing for Purpose & Practical Literacy",
+        "Unseen Texts & Comprehension"
+      ],
       topics: [
         "Mandatory Module: Texts and Human Experiences",
         "Elective Modules",
-        "Writing Skills & Comprehension",
+        "Writing for Purpose & Comprehension",
         "Preliminary: Achieving through English"
       ]
     },
@@ -101,132 +137,277 @@ window.RAP_DATA = (function () {
       name: "Mathematics Standard 2",
       faculty: "Mathematics",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Algebra (Formulas, Equations & Linear Relationships)",
+        "Measurement (Applications, Perimeter, Area, Volume, Rates & Ratios)",
+        "Financial Mathematics (Earning & Managing Money)",
+        "Statistical Analysis (Data Analysis & Probability)",
+        "Networks (Networks & Small Graphs)"
+      ],
+      hscTopics: [
+        "Algebra (Types of Relationships & Non-Linear Modelling)",
+        "Measurement (Non-Right-Angled Trigonometry, Rates & Scale)",
+        "Financial Mathematics (Investments, Loans & Annuities)",
+        "Statistical Analysis (Bivariate Data & The Normal Distribution)",
+        "Networks (Network Concepts, Flow & Critical Path Analysis)"
+      ],
       topics: [
-        "Algebra (MS-A4)",
-        "Measurement (MS-M6, MS-M7)",
-        "Financial Mathematics (MS-F4, MS-F5)",
-        "Statistical Analysis (MS-S4, MS-S5)",
-        "Networks (MS-N2, MS-N3)",
-        "Preliminary: Algebra & Formulae",
-        "Preliminary: Measurement & Energy",
-        "Preliminary: Financial Mathematics",
-        "Preliminary: Statistical Analysis"
+        "Algebra",
+        "Measurement",
+        "Financial Mathematics",
+        "Statistical Analysis",
+        "Networks"
       ]
     },
     {
       name: "Mathematics Standard 1",
       faculty: "Mathematics",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Algebra (Formulas, Equations & Linear Relationships)",
+        "Measurement (Applications, Perimeter, Area, Volume, Rates & Ratios)",
+        "Financial Mathematics (Earning & Managing Money)",
+        "Statistical Analysis (Data Analysis & Probability)"
+      ],
+      hscTopics: [
+        "Algebra (Types of Relationships)",
+        "Measurement (Right-Angled Trigonometry, Rates & Scale)",
+        "Financial Mathematics (Investment, Depreciation & Loans)",
+        "Statistical Analysis (Further Statistical Analysis)",
+        "Networks (Networks & Paths)"
+      ],
       topics: [
-        "Algebra (MS-A3)",
-        "Measurement (MS-M3, MS-M4, MS-M5)",
-        "Financial Mathematics (MS-F2, MS-F3)",
-        "Statistical Analysis (MS-S3)",
-        "Networks (MS-N1)"
+        "Algebra",
+        "Measurement",
+        "Financial Mathematics",
+        "Statistical Analysis",
+        "Networks"
       ]
     },
     {
       name: "Mathematics Advanced",
       faculty: "Mathematics",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Functions (Working with Functions & Graph Transformations)",
+        "Trigonometric Functions (Trigonometry & Measure of Angles)",
+        "Calculus (Introduction to Differentiation)",
+        "Exponential and Logarithmic Functions",
+        "Statistical Analysis (Probability & Discrete Distributions)"
+      ],
+      hscTopics: [
+        "Functions (Graphing Techniques & Modelling)",
+        "Trigonometric Functions (Trigonometric Functions & Graphs)",
+        "Calculus (Differential Calculus, Integral Calculus & Applications)",
+        "Financial Mathematics (Sequences, Series & Financial Modelling)",
+        "Statistical Analysis (Descriptive Statistics, Bivariate Data & Random Variables)"
+      ],
       topics: [
-        "Functions (MA-F2)",
-        "Trigonometric Functions (MA-T3)",
-        "Calculus: Differential (MA-C2, MA-C3)",
-        "Calculus: Integral (MA-C4)",
-        "Financial Mathematics (MA-M1)",
-        "Statistical Analysis (MA-S2, MA-S3)",
-        "Preliminary: Functions & Trigonometry",
-        "Preliminary: Intro to Differentiation & Exponentials"
+        "Functions",
+        "Trigonometric Functions",
+        "Calculus",
+        "Exponential & Logarithmic Functions",
+        "Financial Mathematics",
+        "Statistical Analysis"
       ]
     },
     {
       name: "Mathematics Extension 1",
       faculty: "Mathematics",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Functions (Further Work with Functions & Polynomials)",
+        "Trigonometric Functions (Further Trigonometric Identities & Inverse Trig)",
+        "Calculus (Rates of Change)",
+        "Combinatorics (Permutations, Combinations & Binomial Theorem)"
+      ],
+      hscTopics: [
+        "Proof (Proof by Mathematical Induction)",
+        "Vectors (Introduction to Vectors)",
+        "Trigonometric Functions (Trigonometric Equations)",
+        "Calculus (Further Calculus Skills & Applications of Calculus)",
+        "Statistical Analysis (The Binomial Distribution)"
+      ],
       topics: [
-        "Proof by Mathematical Induction (ME-P1)",
-        "Vectors (ME-V1)",
-        "Trigonometric Equations (ME-T3)",
-        "Further Calculus (ME-C2, ME-C3)",
-        "Binomial Distributions (ME-S1)"
+        "Functions & Polynomials",
+        "Proof by Mathematical Induction",
+        "Vectors",
+        "Trigonometric Functions",
+        "Combinatorics",
+        "Further Calculus",
+        "Statistical Analysis (Binomial Distribution)"
       ]
     },
     {
       name: "Biology",
       faculty: "Science",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Module 1: Cells as the Basis of Life",
+        "Module 2: Organisation of Living Things",
+        "Module 3: Biological Diversity",
+        "Module 4: Ecosystem Dynamics",
+        "Working Scientifically & Depth Studies"
+      ],
+      hscTopics: [
         "Module 5: Heredity",
         "Module 6: Genetic Change",
         "Module 7: Infectious Disease",
         "Module 8: Non-infectious Disease and Disorders",
-        "Working Scientifically Skills",
-        "Preliminary Module 1: Cells as the Basis of Life",
-        "Preliminary Module 2: Organisation of Living Things",
-        "Preliminary Module 3: Biological Diversity",
-        "Preliminary Module 4: Ecosystem Dynamics"
+        "Working Scientifically & Depth Studies"
+      ],
+      topics: [
+        "Module 1: Cells as the Basis of Life",
+        "Module 2: Organisation of Living Things",
+        "Module 3: Biological Diversity",
+        "Module 4: Ecosystem Dynamics",
+        "Module 5: Heredity",
+        "Module 6: Genetic Change",
+        "Module 7: Infectious Disease",
+        "Module 8: Non-infectious Disease and Disorders",
+        "Working Scientifically Skills"
       ]
     },
     {
       name: "Chemistry",
       faculty: "Science",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Module 1: Properties and Structure of Matter",
+        "Module 2: Introduction to Quantitative Chemistry",
+        "Module 3: Reactive Chemistry",
+        "Module 4: Drivers of Reactions",
+        "Working Scientifically & Depth Studies"
+      ],
+      hscTopics: [
         "Module 5: Equilibrium and Acid Reactions",
         "Module 6: Acid/Base Reactions",
         "Module 7: Organic Chemistry",
         "Module 8: Applying Chemical Ideas",
-        "Working Scientifically & Quantitative Analysis",
-        "Preliminary Module 1: Properties and Structure of Matter",
-        "Preliminary Module 2: Intro to Quantitative Chemistry",
-        "Preliminary Module 3: Reactive Chemistry",
-        "Preliminary Module 4: Drivers of Reactions"
+        "Working Scientifically & Quantitative Analysis"
+      ],
+      topics: [
+        "Module 1: Properties and Structure of Matter",
+        "Module 2: Introduction to Quantitative Chemistry",
+        "Module 3: Reactive Chemistry",
+        "Module 4: Drivers of Reactions",
+        "Module 5: Equilibrium and Acid Reactions",
+        "Module 6: Acid/Base Reactions",
+        "Module 7: Organic Chemistry",
+        "Module 8: Applying Chemical Ideas",
+        "Working Scientifically & Quantitative Analysis"
       ]
     },
     {
       name: "Physics",
       faculty: "Science",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Module 1: Kinematics",
+        "Module 2: Dynamics",
+        "Module 3: Waves and Thermodynamics",
+        "Module 4: Electricity and Magnetism",
+        "Working Scientifically & Depth Studies"
+      ],
+      hscTopics: [
         "Module 5: Advanced Mechanics",
         "Module 6: Electromagnetism",
         "Module 7: The Nature of Light",
         "Module 8: From the Universe to the Atom",
-        "Working Scientifically Skills",
-        "Preliminary Module 1–4: Kinematics, Dynamics, Waves, Electricity"
+        "Working Scientifically & Depth Studies"
+      ],
+      topics: [
+        "Module 1: Kinematics",
+        "Module 2: Dynamics",
+        "Module 3: Waves and Thermodynamics",
+        "Module 4: Electricity and Magnetism",
+        "Module 5: Advanced Mechanics",
+        "Module 6: Electromagnetism",
+        "Module 7: The Nature of Light",
+        "Module 8: From the Universe to the Atom",
+        "Working Scientifically Skills"
       ]
     },
     {
       name: "Investigating Science",
       faculty: "Science",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Module 1: Cause and Effect – Observing",
+        "Module 2: Cause and Effect – Inferences and Generalisations",
+        "Module 3: Scientific Models",
+        "Module 4: Theories and Laws",
+        "Working Scientifically & Depth Studies"
+      ],
+      hscTopics: [
         "Module 5: Scientific Investigations",
         "Module 6: Technologies",
         "Module 7: Fact or Fallacy?",
         "Module 8: Science and Society",
-        "Preliminary Module 1–4: Cause & Effect, Models, Theories"
+        "Working Scientifically & Depth Studies"
+      ],
+      topics: [
+        "Module 1: Cause and Effect – Observing",
+        "Module 2: Cause and Effect – Inferences and Generalisations",
+        "Module 3: Scientific Models",
+        "Module 4: Theories and Laws",
+        "Module 5: Scientific Investigations",
+        "Module 6: Technologies",
+        "Module 7: Fact or Fallacy?",
+        "Module 8: Science and Society"
       ]
     },
     {
       name: "Modern History",
       faculty: "HSIE",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Investigating Modern History (The Nature of Modern History)",
+        "Case Studies",
+        "The Shaping of the Modern World",
+        "Historical Investigation",
+        "Source Analysis & Historical Concepts"
+      ],
+      hscTopics: [
         "Core: Power and Authority in the Modern World 1919–1946",
         "National Studies",
         "Peace and Conflict",
         "Change in the Modern World",
-        "Source Analysis & Historiography",
-        "Preliminary: Investigating Modern History & Case Studies"
+        "Source Analysis & Historiography"
+      ],
+      topics: [
+        "Investigating Modern History",
+        "Case Studies",
+        "The Shaping of the Modern World",
+        "Core: Power and Authority in the Modern World 1919–1946",
+        "National Studies",
+        "Peace and Conflict",
+        "Change in the Modern World",
+        "Source Analysis"
       ]
     },
     {
       name: "Ancient History",
       faculty: "HSIE",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Investigating Ancient History (The Nature of Ancient History)",
+        "Case Studies",
+        "Features of Ancient Societies",
+        "Historical Investigation",
+        "Source Analysis & Archaeological Evidence"
+      ],
+      hscTopics: [
+        "Core: Cities of Vesuvius – Pompeii and Herculaneum",
+        "Ancient Societies",
+        "Personalities in their Times",
+        "Historical Periods",
+        "Source Analysis"
+      ],
       topics: [
+        "Investigating Ancient History",
+        "Case Studies",
+        "Features of Ancient Societies",
         "Core: Cities of Vesuvius – Pompeii and Herculaneum",
         "Ancient Societies",
         "Personalities in their Times",
@@ -238,25 +419,54 @@ window.RAP_DATA = (function () {
       name: "Business Studies",
       faculty: "HSIE",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Nature of Business",
+        "Business Management",
+        "Business Planning",
+        "Business Report Writing & Case Studies"
+      ],
+      hscTopics: [
         "Operations",
         "Marketing",
         "Finance",
         "Human Resources",
-        "Business Report Writing & Case Studies",
-        "Preliminary: Nature of Business, Management, Planning"
+        "Business Report Writing & Case Studies"
+      ],
+      topics: [
+        "Nature of Business",
+        "Business Management",
+        "Business Planning",
+        "Operations",
+        "Marketing",
+        "Finance",
+        "Human Resources",
+        "Business Report Writing & Case Studies"
       ]
     },
     {
       name: "Legal Studies",
       faculty: "HSIE",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Part I: The Legal System",
+        "Part II: The Individual and the Law",
+        "Part III: Law in Practice",
+        "Legal Research, Cases & Legislation"
+      ],
+      hscTopics: [
         "Core: Crime",
         "Core: Human Rights",
-        "Options (Consumers, Family, World Order, Shelter, Workplace)",
-        "Legal Essay & Case/Legislation Integration",
-        "Preliminary: The Legal System, The Individual & the Law"
+        "Options",
+        "Legal Essay & Case/Legislation Integration"
+      ],
+      topics: [
+        "Part I: The Legal System",
+        "Part II: The Individual and the Law",
+        "Part III: Law in Practice",
+        "Core: Crime",
+        "Core: Human Rights",
+        "Options",
+        "Legal Essay & Case/Legislation Integration"
       ]
     },
     {
@@ -279,7 +489,7 @@ window.RAP_DATA = (function () {
         "Depth Study 1",
         "Depth Study 2",
         "Personal Interest Project (PIP)",
-        "Preliminary Foundations: Social & Cultural World / Identity / Communication"
+        "Social & Cultural Literacy / Research Methodologies"
       ],
       topics: [
         "The Social and Cultural World",
@@ -292,29 +502,74 @@ window.RAP_DATA = (function () {
       ]
     },
     {
+      name: "Health and Movement Science",
+      faculty: "PDHPE",
+      hasComponentsReport: false,
+      prelimTopics: [
+        "Focus Area 1: Health for Individuals and Communities",
+        "Focus Area 2: The Body and Mind in Motion",
+        "Collaborative Investigation",
+        "Depth Studies"
+      ],
+      hscTopics: [
+        "Focus Area 3: Health in an Australian and Global Context",
+        "Focus Area 4: Training for Improved Performance",
+        "Depth Studies"
+      ],
+      topics: [
+        "Focus Area 1: Health for Individuals and Communities",
+        "Focus Area 2: The Body and Mind in Motion",
+        "Collaborative Investigation",
+        "Focus Area 3: Health in an Australian and Global Context",
+        "Focus Area 4: Training for Improved Performance",
+        "Depth Studies"
+      ]
+    },
+    {
       name: "PDHPE",
       faculty: "PDHPE",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Core 1: Better Health for Individuals",
+        "Core 2: The Body in Motion",
+        "Preliminary Options"
+      ],
+      hscTopics: [
         "Core 1: Health Priorities in Australia",
         "Core 2: Factors Affecting Performance",
-        "Option: Improving Performance",
-        "Option: Sports Medicine",
-        "Option: Health of Young People",
-        "Preliminary Core 1: Better Health for Individuals",
-        "Preliminary Core 2: The Body in Motion"
+        "HSC Options"
+      ],
+      topics: [
+        "Core 1: Better Health for Individuals",
+        "Core 2: The Body in Motion",
+        "Core 1: Health Priorities in Australia",
+        "Core 2: Factors Affecting Performance",
+        "Options"
       ]
     },
     {
       name: "Community and Family Studies (CAFS)",
       faculty: "PDHPE",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Core: Resource Management",
+        "Core: Individuals and Groups",
+        "Core: Families and Communities"
+      ],
+      hscTopics: [
         "Core: Research Methodology (IRP)",
         "Core: Groups in Context",
         "Core: Parenting and Caring",
-        "Option: Social Impact of Technology / Individuals and Work",
-        "Preliminary: Resource Management, Individuals and Groups, Families"
+        "Option Module"
+      ],
+      topics: [
+        "Resource Management",
+        "Individuals and Groups",
+        "Families and Communities",
+        "Core: Research Methodology (IRP)",
+        "Core: Groups in Context",
+        "Core: Parenting and Caring",
+        "Option Module"
       ]
     },
     {
@@ -324,6 +579,17 @@ window.RAP_DATA = (function () {
       defaultComponents: [
         { name: "Artmaking (Body of Work)", weighting: 50 },
         { name: "Art Criticism and Art History (Written Exam)", weighting: 50 }
+      ],
+      prelimTopics: [
+        "Artmaking (Expressive Forms & VAPD)",
+        "Art Criticism and Art History",
+        "Practice, Conceptual Framework & The Frames"
+      ],
+      hscTopics: [
+        "Artmaking: Body of Work",
+        "Art Criticism & Art History: Section I (Unseen Plates)",
+        "Art Criticism & Art History: Section II (Extended Response)",
+        "Practice, Conceptual Framework & The Frames"
       ],
       topics: [
         "Body of Work (Artmaking)",
@@ -341,12 +607,26 @@ window.RAP_DATA = (function () {
         { name: "Individual Project", weighting: 30 },
         { name: "Written Examination (Australian Drama & Studies in Drama)", weighting: 40 }
       ],
+      prelimTopics: [
+        "Improvisation, Playbuilding and Acting",
+        "Elements of Production in Performance",
+        "Theatrical Traditions and Performance Styles",
+        "Play Script Interpretation & Logbook"
+      ],
+      hscTopics: [
+        "Core: Australian Drama and Theatre",
+        "Studies in Drama and Theatre",
+        "Group Performance",
+        "Individual Project"
+      ],
       topics: [
+        "Improvisation, Playbuilding and Acting",
+        "Elements of Production in Performance",
+        "Theatrical Traditions and Performance Styles",
         "Australian Drama and Theatre",
         "Studies in Drama and Theatre",
         "Group Performance",
-        "Individual Project",
-        "Preliminary: Improvisation, Playbuilding, Elements of Production"
+        "Individual Project"
       ]
     },
     {
@@ -358,11 +638,24 @@ window.RAP_DATA = (function () {
         { name: "Elective 1 / 2 / 3 (Performance, Composition, Musicology)", weighting: 60 },
         { name: "Aural Skills (Written Exam)", weighting: 30 }
       ],
-      topics: [
-        "Aural Skills (Concepts of Music)",
+      prelimTopics: [
+        "Concepts of Music",
+        "Aural Skills",
+        "Performance",
+        "Composition",
+        "Musicology"
+      ],
+      hscTopics: [
+        "Aural Skills (Written Exam)",
         "Core Performance",
-        "Elective: Performance / Composition / Musicology",
-        "Preliminary: Concepts of Music & Repertoire"
+        "Elective Topics (Performance / Composition / Musicology)",
+        "Concepts of Music"
+      ],
+      topics: [
+        "Concepts of Music",
+        "Aural Skills",
+        "Core Performance",
+        "Elective: Performance / Composition / Musicology"
       ]
     },
     {
@@ -373,34 +666,73 @@ window.RAP_DATA = (function () {
         { name: "Major Project & Management Folio", weighting: 60 },
         { name: "Written Examination (Industry Study & Technical)", weighting: 40 }
       ],
-      topics: [
+      prelimTopics: [
+        "Industry Study",
+        "Design, Management and Communication",
+        "Production & Industry Related Manufacturing Technologies",
+        "Preliminary Project & Folio"
+      ],
+      hscTopics: [
         "Major Project & Management Folio",
         "Section I: Industry Specific Content",
-        "Section II: Industry Study",
-        "Preliminary: Industry Study, Design & Practical Skills"
+        "Section II: Industry Study"
+      ],
+      topics: [
+        "Industry Study",
+        "Design, Management and Communication",
+        "Major Project & Management Folio",
+        "Section I: Industry Specific Content",
+        "Section II: Industry Study"
       ]
     },
     {
       name: "Food Technology",
       faculty: "TAS",
       hasComponentsReport: false,
-      topics: [
+      prelimTopics: [
+        "Food Availability and Selection",
+        "Food Quality",
+        "Nutrition",
+        "Practical Food Preparation & Experimentation"
+      ],
+      hscTopics: [
         "The Australian Food Industry",
         "Food Manufacture",
         "Food Product Development",
-        "Contemporary Nutrition Issues",
-        "Preliminary: Food Availability, Food Quality, Nutrition"
+        "Contemporary Nutrition Issues"
+      ],
+      topics: [
+        "Food Availability and Selection",
+        "Food Quality",
+        "Nutrition",
+        "The Australian Food Industry",
+        "Food Manufacture",
+        "Food Product Development",
+        "Contemporary Nutrition Issues"
       ]
     },
     {
       name: "Design and Technology",
       faculty: "TAS",
       hasComponentsReport: false,
+      prelimTopics: [
+        "Design Theory and Practice",
+        "Design Processes & Factors Affecting Design",
+        "Communication, Research & CAD",
+        "Preliminary Design Projects & Folios"
+      ],
+      hscTopics: [
+        "Major Design Project (MDP) & Folio",
+        "Innovation and Emerging Technologies",
+        "Case Study of Innovation",
+        "Written Examination (Short Answer & Extended Response)"
+      ],
       topics: [
+        "Design Theory and Practice",
+        "Designing and Producing",
         "Major Design Project & Folio",
         "Innovation and Emerging Technologies",
-        "Written Examination (Short Answer & Extended Response)",
-        "Preliminary: Designing and Producing"
+        "Case Study of Innovation"
       ]
     }
   ];
