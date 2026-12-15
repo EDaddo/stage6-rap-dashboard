@@ -1261,11 +1261,11 @@
     return `
       <div class="callout" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div>
-          <strong>Assessment Team Whole-School Hub:</strong> Aggregates every course saved in this browser.
-          Faculty teachers can click <em>Export JSON</em> in their Course Workspace and submit files to the Assessment Team, who can click <em>Import / Merge JSON</em> to view all courses together.
+          <strong>Assessment Team Whole-School Hub:</strong> Brings together every course loaded in this browser.
+          Teachers can click <em>Save / Submit Course File</em> in their Course Workspace and upload their file to Teams, and the Assessment Team can click <em>Combine Teacher Course Files</em> to view all courses together.
         </div>
         <label class="btn btn-primary file-btn">
-          Merge Teacher JSON Files
+          Combine Teacher Course Files
           <input type="file" id="hubImportJson" accept=".json" multiple hidden />
         </label>
       </div>
