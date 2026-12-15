@@ -1265,8 +1265,8 @@
           Faculty teachers can click <em>Export JSON</em> in their Course Workspace and submit files to the Assessment Team, who can click <em>Import / Merge JSON</em> to view all courses together.
         </div>
         <label class="btn btn-primary file-btn">
-          Merge Teacher JSON File
-          <input type="file" id="hubImportJson" accept=".json" hidden />
+          Merge Teacher JSON Files
+          <input type="file" id="hubImportJson" accept=".json" multiple hidden />
         </label>
       </div>
 
@@ -1787,8 +1787,8 @@
     });
 
     document.getElementById("schoolHubHost").addEventListener("change", e => {
-      if (e.target.id === "hubImportJson" && e.target.files[0]) {
-        importJsonFile(e.target.files[0]);
+      if (e.target.id === "hubImportJson" && e.target.files && e.target.files.length > 0) {
+        importJsonFiles(e.target.files);
         e.target.value = "";
       }
     });
@@ -1833,6 +1833,10 @@
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
+      const cur = getActiveCourse();
+      const slug = cur
+        ? `${cur.courseName}_${cur.hscYear}_${cur.teacher || "Course"}`.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "")
+        : "All_Courses";
       const payload = {
         exportedAt: new Date().toISOString(),
         school: "West Wallsend High School",
@@ -1842,14 +1846,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `WWHS_Stage6_SD1_Analysis_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `WWHS_SD1_${slug}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
 
     document.getElementById("inputImportJson").addEventListener("change", e => {
-      if (e.target.files[0]) {
-        importJsonFile(e.target.files[0]);
+      if (e.target.files && e.target.files.length > 0) {
+        importJsonFiles(e.target.files);
         e.target.value = "";
       }
     });
@@ -2006,17 +2010,25 @@
     });
   }
 
-  function importJsonFile(file) {
-    const reader = new FileReader();
-    reader.onload = ev => {
+  async function importJsonFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    let added = 0, updated = 0, failed = 0;
+
+    for (const file of files) {
       try {
-        const parsed = JSON.parse(ev.target.result);
+        const text = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = ev => resolve(ev.target.result);
+          reader.onerror = () => reject(new Error("Could not read file"));
+          reader.readAsText(file);
+        });
+        const parsed = JSON.parse(text);
         const incoming = Array.isArray(parsed) ? parsed : (parsed.courses || []);
         if (!Array.isArray(incoming) || incoming.length === 0) {
-          alert("No valid courses found in this JSON file.");
-          return;
+          failed++;
+          continue;
         }
-        let added = 0, updated = 0;
         for (const inc of incoming) {
           if (!inc.id || !inc.courseName) continue;
           inc.completedTabs = inc.completedTabs || {};
@@ -2029,14 +2041,14 @@
             added++;
           }
         }
-        saveState(true);
-        renderApp();
-        alert(`JSON import complete: ${added} course(s) added, ${updated} course(s) updated.`);
       } catch (err) {
-        alert("Could not parse JSON file: " + err.message);
+        failed++;
       }
-    };
-    reader.readAsText(file);
+    }
+
+    saveState(true);
+    renderApp();
+    alert(`Merged ${files.length - failed} file(s): ${added} course(s) added, ${updated} course(s) updated.${failed ? ` (${failed} file(s) skipped)` : ""}`);
   }
 
   // ==================== RAP MODAL LOGIC ====================
