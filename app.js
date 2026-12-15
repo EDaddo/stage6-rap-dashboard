@@ -304,6 +304,7 @@
     `;
   }
 
+
   function renderTieredSection(title, subtitle, basePath, sectionObj, options, notePlaceholder) {
     return `
       <div class="section-card">
@@ -330,6 +331,7 @@
       </div>
     `;
   }
+
 
   function renderPrioritiesCard(basePath, secObj, headingText) {
     return `
@@ -360,6 +362,7 @@
       </div>
     `;
   }
+
 
   function renderQuestionTypesCard(basePath, trends) {
     const rowsHtml = (trends || []).map((row, idx) => `
@@ -408,6 +411,7 @@
       </div>
     `;
   }
+
 
   // ==================== SVG CHARTS ====================
   function renderTop3TrajectorySvg(metrics) {
@@ -543,6 +547,13 @@
     const itemsTotal = (course.postHsc.itemAnalysis || []).filter(r => hasVal(r.state) && hasVal(r.school)).length;
 
     return `
+      <div class="callout" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+        <div>
+          <strong>New to this dashboard?</strong> Your edits auto-save on this device—when finished, click <strong>Save / Submit Course File</strong> and upload your file to Teams.
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" data-open-guide="true">Open 1-Minute How-To Guide</button>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi-card kpi-navy">
           <div class="kpi-label">Y11 Predicted Top 3 Bands (4–6)</div>
@@ -643,6 +654,7 @@
     `;
   }
 
+
   function renderCheckpointCompletionBar(course, tabId, title) {
     const isDone = Boolean(course.completedTabs && course.completedTabs[tabId]);
     return `
@@ -658,6 +670,7 @@
       </div>
     `;
   }
+
 
   function renderY11CheckinTab(course) {
     const y = course.y11Checkin;
@@ -1204,6 +1217,7 @@
     `;
   }
 
+
   // ==================== WHOLE-SCHOOL ASSESSMENT TEAM HUB ====================
   function renderSchoolHub() {
     const courses = state.courses;
@@ -1382,6 +1396,89 @@
     `;
   }
 
+  // ==================== TEACHER QUICK START GUIDE ====================
+  function renderGuideView() {
+    return `
+      <div class="section-card" style="background:linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%); color:#fff; border-color:var(--navy);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0 0 6px; font-size:1.3rem;">How to Use This Dashboard (1-Minute Teacher Guide)</h2>
+            <p style="margin:0; color:#d6ecff; font-size:0.92rem;">
+              Track predicted and measured Stage 6 performance to support Strategic Direction 1 (lifting Top 3 HSC Bands vs. 2022–2023).
+            </p>
+          </div>
+          <button type="button" class="btn" style="background:#fff; color:var(--navy);" data-open-course-view="true">&larr; Back to Course Workspace</button>
+        </div>
+      </div>
+
+      <div class="guide-steps-grid">
+        <div class="guide-step-card">
+          <div class="guide-step-num">1</div>
+          <div>
+            <h3>Choose or Add Your Course</h3>
+            <ul>
+              <li>Select your subject in <strong>Active Course</strong>, or click <strong>+ New Course</strong> to create one.</li>
+              <li>Fill in your <strong>Teacher name</strong>, <strong>HSC Year</strong>, <strong>Cohort Size</strong>, and your <strong>2022–23 Top 3 Bands Baseline</strong> &amp; <strong>SD1 Target</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-num">2</div>
+          <div>
+            <h3>Complete Each Checkpoint Tab</h3>
+            <ul>
+              <li>Click each stage tab as you reach it across Year 11 and Year 12 (<em>1. Y11 Check-in</em> through <em>6. Post-HSC</em>).</li>
+              <li>Use the <strong>dropdowns</strong> to add common strengths, weaknesses, topics, and priorities quickly (or type your own and press <strong>Enter</strong>).</li>
+              <li>When you finish a tab, tick <strong>Mark checkpoint as Complete</strong> at the top. Optional pre-exam tabs can be ticked <strong>N/A</strong> if skipped.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-num">3</div>
+          <div>
+            <h3>Auto-Load HSC RAP Data (No Manual Typing)</h3>
+            <ul>
+              <li>After HSC results release, click the blue <strong>Upload / Paste HSC RAP</strong> button.</li>
+              <li>Upload your file from NESA Schools Online—or simply copy &amp; paste the table straight from Schools Online or Excel.</li>
+              <li>Click <strong>Preview Parsed Data</strong> &rarr; <strong>Apply to Course</strong> to auto-fill Item Analysis, Rankings, and Statistics.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step-card highlight">
+          <div class="guide-step-num">4</div>
+          <div>
+            <h3>Save &amp; Submit Your File to Teams (Important!)</h3>
+            <ul>
+              <li><strong>Why this step matters:</strong> Your work saves automatically on <em>your</em> computer as you type, so other staff cannot see it until you submit your file.</li>
+              <li>Click <strong>Save / Submit Course File</strong> in the toolbar—this downloads one small file (ending in <code>.json</code>, e.g. <code>WWHS_SD1_Society_and_Culture.json</code>).</li>
+              <li>Upload that file to <strong>Microsoft Teams &rarr; WWHS Assessment Team &rarr; Shared &rarr; Stage 6 Submissions</strong>.</li>
+              <li><em>Switching computers?</em> Click <strong>Load / Combine Course Files</strong> and pick your saved file to keep editing where you left off.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">For the Assessment Team: Combining All Teachers' Courses</h3>
+            <p class="section-desc">How to view every course together in the whole-school SD1 overview.</p>
+          </div>
+          <button type="button" class="btn btn-outline" data-open-school-view="true">Open Assessment Team Hub</button>
+        </div>
+        <ol style="margin:0; padding-left:20px; font-size:0.9rem;">
+          <li style="margin-bottom:6px;">Download the teachers' saved course files from <strong>Teams &rarr; Shared &rarr; Stage 6 Submissions</strong> onto your computer.</li>
+          <li style="margin-bottom:6px;">Open <strong>Assessment Team Hub</strong> (top-right) and click <strong>Combine Teacher Course Files</strong>.</li>
+          <li style="margin-bottom:6px;">Highlight <strong>all</strong> teachers' saved files at once and click <strong>Open</strong>—every course will appear together with school-wide Top 3 Band growth and shared priority themes.</li>
+          <li>Need a document copy of any course? Open that course and click <strong>Print / Save PDF</strong>.</li>
+        </ol>
+      </div>
+    `;
+  }
+
   // ==================== MASTER RENDER ====================
   function renderCourseSelectors() {
     const courseSel = document.getElementById("courseSelector");
@@ -1482,8 +1579,22 @@
   function renderApp() {
     const courseView = document.getElementById("courseWorkspaceView");
     const schoolView = document.getElementById("schoolHubView");
+    const guideView = document.getElementById("guideView");
     document.getElementById("btnViewCourse").classList.toggle("active", state.scope === "course");
     document.getElementById("btnViewSchool").classList.toggle("active", state.scope === "school");
+    const guideBtn = document.getElementById("btnViewGuide");
+    if (guideBtn) guideBtn.classList.toggle("active", state.scope === "guide");
+
+    if (state.scope === "guide") {
+      courseView.classList.add("hidden");
+      schoolView.classList.add("hidden");
+      if (guideView) guideView.classList.remove("hidden");
+      const guideHost = document.getElementById("guideHost");
+      if (guideHost) guideHost.innerHTML = renderGuideView();
+      return;
+    }
+
+    if (guideView) guideView.classList.add("hidden");
 
     if (state.scope === "school") {
       courseView.classList.add("hidden");
@@ -1559,6 +1670,25 @@
       state.scope = "school";
       renderApp();
     });
+    const guideBtn = document.getElementById("btnViewGuide");
+    if (guideBtn) {
+      guideBtn.addEventListener("click", () => {
+        state.scope = "guide";
+        renderApp();
+      });
+    }
+    const guideHost = document.getElementById("guideHost");
+    if (guideHost) {
+      guideHost.addEventListener("click", e => {
+        if (e.target.closest("[data-open-course-view]")) {
+          state.scope = "course";
+          renderApp();
+        } else if (e.target.closest("[data-open-school-view]")) {
+          state.scope = "school";
+          renderApp();
+        }
+      });
+    }
 
     // Course selector
     document.getElementById("courseSelector").addEventListener("change", e => {
@@ -1621,6 +1751,11 @@
     });
 
     document.getElementById("courseWorkspaceView").addEventListener("click", e => {
+      if (e.target.closest("[data-open-guide]")) {
+        state.scope = "guide";
+        renderApp();
+        return;
+      }
       const jump = e.target.closest("[data-jump-tab]");
       if (jump) {
         state.activeTab = jump.dataset.jumpTab;
@@ -2218,6 +2353,7 @@
       </div>
     `;
   }
+
 
   // ==================== INIT ====================
   loadState();

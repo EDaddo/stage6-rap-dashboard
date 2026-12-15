@@ -30,6 +30,7 @@
         <div class="view-switcher" role="tablist" aria-label="Dashboard Scope">
           <button type="button" class="view-btn active" id="btnViewCourse" data-scope="course">Course Workspace</button>
           <button type="button" class="view-btn" id="btnViewSchool" data-scope="school">Assessment Team Hub</button>
+          <button type="button" class="view-btn" id="btnViewGuide" data-scope="guide">How to Use</button>
         </div>
         <button type="button" class="view-btn" id="btnRefreshSp" title="Refresh courses from SharePoint List" style="display:none; background:rgba(255,255,255,0.14); color:#fff;">Refresh SharePoint</button>
         <button type="button" class="save-pill" id="btnSpSyncModal" style="cursor:pointer;" title="Configure SharePoint List Sync">Storage: Local</button>
@@ -125,6 +126,11 @@
     <!-- ==================== WHOLE-SCHOOL ASSESSMENT TEAM HUB ==================== -->
     <section id="schoolHubView" class="hidden">
       <div id="schoolHubHost"></div>
+    </section>
+
+    <!-- ==================== TEACHER QUICK START GUIDE ==================== -->
+    <section id="guideView" class="hidden">
+      <div id="guideHost"></div>
     </section>
   </main>
 
