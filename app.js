@@ -955,7 +955,18 @@
             <li><strong>Log in:</strong> Go to NESA Schools Online (<code>https://bosho.boardofstudies.nsw.edu.au/links/schoolsonline.html</code>) and log in with your Schools Online username and password.</li>
             <li><strong>Check your access:</strong> If you cannot see RAP or some reports, see your Head Teacher or Principal (RAP functions are granted via <em>Work with Staff Profiles</em>).</li>
             <li><strong>Open the RAP:</strong> Select <em>RAP Home Page</em> and create/select your class group via <em>Work with Student Groups</em> (at least 3 students).</li>
-            <li><strong>Export or copy:</strong> Download CSV/Excel or copy the table directly from <em>Principal's Results List</em>, <em>Course HSC Data &rarr; Item Analysis Table</em>, <em>Components Report</em>, or <em>School Group Statistics</em>, then click <strong>Upload / Paste RAP Data</strong> above.</li>
+            <li>
+              <strong>Export or copy these 3 RAP files (select your class group first):</strong>
+              <ul style="margin:6px 0 4px; padding-left:20px;">
+                <li><strong>Principal's Results List</strong> <em>(RAP Home Page)</em> &mdash; fills in HSC Bands and Best-to-7th Course Rankings</li>
+                <li><strong>School Group Statistics</strong> <em>(RAP Home Page)</em> &mdash; fills in School/Moderated Assessment, Exam &amp; State Means, Variance, and Z-Score</li>
+                <li><strong>Item Analysis Table</strong> <em>(Course HSC Data &rarr; Item Analysis Table)</em> &mdash; fills in the question-by-question table and Visual Variance graph</li>
+              </ul>
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+                <em>(Also grab <strong>Components Report</strong> if you teach Drama, English Adv/Std, Industrial Technology, Music 1, Society &amp; Culture, or Visual Arts.)</em><br />
+                Save them as <strong>CSV</strong> (or copy the table from Excel) and click <strong>Upload / Paste RAP Data</strong> above to upload all 3 together.
+              </div>
+            </li>
           </ol>
         </details>
         ${h.rapImportLog && h.rapImportLog.length > 0 ? `

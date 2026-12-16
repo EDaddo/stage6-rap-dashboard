@@ -734,6 +734,35 @@ window.RAP_DATA = (function () {
         "Innovation and Emerging Technologies",
         "Case Study of Innovation"
       ]
+    },
+    {
+      name: "Engineering Studies",
+      faculty: "TAS",
+      hasComponentsReport: false,
+      prelimTopics: [
+        "Module 1: Engineering Fundamentals",
+        "Module 2: Engineered Products",
+        "Module 3: Braking Systems",
+        "Module 4: Biomedical Engineering",
+        "Engineering Mechanics, Materials & Graphics"
+      ],
+      hscTopics: [
+        "Module 1: Civil Structures",
+        "Module 2: Personal and Public Transport",
+        "Module 3: Aeronautical Engineering",
+        "Module 4: Telecommunications Engineering",
+        "Engineering Mechanics, Materials & Technical Drawing"
+      ],
+      topics: [
+        "Engineering Fundamentals",
+        "Engineered Products",
+        "Braking Systems",
+        "Biomedical Engineering",
+        "Civil Structures",
+        "Personal and Public Transport",
+        "Aeronautical Engineering",
+        "Telecommunications Engineering"
+      ]
     }
   ];
 
