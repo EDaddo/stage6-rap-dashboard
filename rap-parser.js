@@ -1,5 +1,6 @@
 // NESA Schools Online Results Analysis Package (RAP) Parser
-// Supports CSV, TSV (Excel / browser copy-paste), HTML-based .xls tables, and key-value text.
+// Supports CSV, TSV (Excel / browser copy-paste), HTML-based .xls tables,
+// wide/horizontal & row-based Group Statistics, grouped Principal's Results Lists, and key-value text.
 
 window.RAP_PARSER = (function () {
   function stripHtml(str) {
@@ -12,6 +13,11 @@ window.RAP_PARSER = (function () {
       .replace(/&gt;/gi, ">")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function isBinarySpreadsheet(rawText) {
+    const s = String(rawText || "");
+    return s.startsWith("PK\x03\x04") || s.startsWith("PK") && /xl\/worksheets|\[Content_Types\]\.xml/.test(s.slice(0, 600)) || /\x00/.test(s.slice(0, 400));
   }
 
   function parseHtmlTables(htmlText) {
@@ -34,7 +40,7 @@ window.RAP_PARSER = (function () {
   }
 
   function detectDelimiter(lines) {
-    const sample = lines.slice(0, 8).join("\n");
+    const sample = lines.slice(0, 12).join("\n");
     const tabCount = (sample.match(/\t/g) || []).length;
     const commaCount = (sample.match(/,/g) || []).length;
     const semiCount = (sample.match(/;/g) || []).length;
@@ -71,11 +77,9 @@ window.RAP_PARSER = (function () {
     const text = String(rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
     if (!text) return [];
 
-    // Check if HTML table export (common in Schools Online .xls downloads)
     if (/<table[\s\S]*?>/i.test(text)) {
       const htmlTables = parseHtmlTables(text);
       if (htmlTables.length > 0) {
-        // Pick largest table by cell count
         htmlTables.sort((a, b) => (b.length * (b[0]?.length || 0)) - (a.length * (a[0]?.length || 0)));
         return htmlTables[0];
       }
@@ -102,7 +106,7 @@ window.RAP_PARSER = (function () {
   function findHeaderRow(rows, keywords) {
     let bestIdx = 0;
     let bestScore = -1;
-    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    for (let i = 0; i < Math.min(rows.length, 20); i++) {
       const rowText = rows[i].map(normalizeHeader).join(" | ");
       let score = 0;
       for (const kw of keywords) {
@@ -117,21 +121,21 @@ window.RAP_PARSER = (function () {
   }
 
   function detectReportType(rows, rawText) {
-    const sampleText = rows.slice(0, 15).map(r => r.map(normalizeHeader).join(" ")).join(" ") + " " + normalizeHeader(rawText.slice(0, 600));
-    const hasGroupStats = /\b(moderated|school assessment|examination mean|z score|zscore|school state variance)\b/.test(sampleText);
-    const hasStudent = /\b(student|candidate|pupil)\b/.test(sampleText) && /\b(band|hsc mark|course|subject)\b/.test(sampleText);
-    const hasItem = /\b(question|item|q no)\b/.test(sampleText) && /\b(state|max|marks?)\b/.test(sampleText) ||
-                    (/\bstate mean\b/.test(sampleText) && /\bwest wallsend|class mean\b/.test(sampleText)) ||
-                    (/\bq\b/.test(rows[0] ? rows[0].map(normalizeHeader).join(" ") : "") && /\bstate\b/.test(sampleText));
-    const hasComponent = /\b(component|weighting|syllabus weighting)\b/.test(sampleText) && /\b(mean|contribution)\b/.test(sampleText);
+    const sampleText = rows.slice(0, 20).map(r => r.map(normalizeHeader).join(" ")).join(" ") + " " + normalizeHeader(rawText.slice(0, 900));
+    const hasGroupStats = /\b(group statistics|moderated|school assessment|examination mean|exam mean|z score|zscore|school state variance|state sd|school sd)\b/.test(sampleText);
+    const hasStudent = (/\b(student|candidate|pupil)\b/.test(sampleText) && /\b(band|hsc mark|course|subject|exam mark|assessment mark)\b/.test(sampleText)) ||
+                       (/\bcourse\b/.test(sampleText) && /\bband\b/.test(sampleText) && /\bhsc mark\b/.test(sampleText));
+    const hasQuestionWord = /\b(question|item|q no)\b/.test(sampleText) ||
+                            rows.slice(0, 10).some(r => r.some(c => normalizeHeader(c) === "q"));
+    const hasItem = hasQuestionWord && /\b(state|max|marks?|school|west wallsend)\b/.test(sampleText);
+    const hasComponent = /\b(component|weighting|syllabus weighting|contribution)\b/.test(sampleText) && /\b(mean|weight|component|contribution)\b/.test(sampleText);
 
-    if (hasGroupStats && !hasItem) return "groupStats";
+    if (hasGroupStats && !hasQuestionWord) return "groupStats";
     if (hasItem) return "itemAnalysis";
     if (hasStudent) return "principalsList";
     if (hasComponent) return "components";
     if (hasGroupStats) return "groupStats";
 
-    // Fallback heuristics by column headers
     if (rows[0] && rows[0].length >= 4 && rows.slice(1).some(r => !Number.isNaN(cleanNum(r[1])) && !Number.isNaN(cleanNum(r[2])))) {
       return "itemAnalysis";
     }
@@ -157,12 +161,10 @@ window.RAP_PARSER = (function () {
     let contentIdx = findCol(["content", "topic", "module", "area"]);
     let outcomeIdx = findCol(["outcome", "syllabus"]);
 
-    // Fallback positional mapping if headers are non-standard
     if (qIdx === -1) qIdx = 0;
     if (marksIdx === -1 && headers.length >= 2) marksIdx = 1;
     if (stateIdx === -1 && headers.length >= 3) stateIdx = 2;
     if (schoolIdx === -1) {
-      // Check if col 3 is diff or school
       const col3 = headers[3] || "";
       if ((col3.includes("diff") || col3.includes("or")) && headers.length >= 5) {
         schoolIdx = 4;
@@ -201,7 +203,11 @@ window.RAP_PARSER = (function () {
   }
 
   function courseNamesMatch(a, b) {
-    const norm = s => normalizeHeader(s).replace(/\b(hsc|preliminary|stage 6|2 unit|course)\b/g, "").replace(/\s+/g, " ").trim();
+    const norm = s => normalizeHeader(s)
+      .replace(/^\d{4,6}\s+/, "") // strip NESA course number prefix e.g. 15360
+      .replace(/\b(hsc|preliminary|stage 6|2 unit|2u|1 unit|1u|course)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
     const na = norm(a);
     const nb = norm(b);
     if (!na || !nb) return false;
@@ -222,37 +228,70 @@ window.RAP_PARSER = (function () {
     const hdrIdx = findHeaderRow(rows, ["student", "candidate", "course", "subject", "hsc mark", "exam mark", "assessment", "band", "rank"]);
     const headers = rows[hdrIdx].map(normalizeHeader);
 
-    const findCol = (preds) => {
+    const findCol = (preds, excludePred) => {
       for (const p of preds) {
-        const idx = headers.findIndex(h => h.includes(p));
+        const idx = headers.findIndex(h => h.includes(p) && (!excludePred || !excludePred(h)));
         if (idx !== -1) return idx;
       }
       return -1;
     };
 
-    const studentIdx = findCol(["student", "candidate", "name", "id"]);
-    const courseIdx = findCol(["course", "subject"]);
-    const hscMarkIdx = findCol(["hsc mark", "final mark", "total mark", "mark"]);
-    const bandIdx = findCol(["band", "performance band"]);
-    const rankIdx = findCol(["rank"]);
+    const studentIdx = findCol(["student", "candidate", "name", "pupil", "id"]);
+    const courseIdx = findCol(["course name", "course", "subject"]);
+    const hscMarkIdx = findCol(["hsc mark", "final mark", "total mark", "hsc", "mark"], h => h.includes("assess") || h.includes("exam") || h.includes("mod"));
+    const examMarkIdx = findCol(["exam mark", "examination mark"]);
+    const bandIdx = findCol(["performance band", "band"]);
+    const rankIdx = findCol(["course rank", "rank"]);
 
     const records = [];
+    let lastStudent = "";
     for (let i = hdrIdx + 1; i < rows.length; i++) {
       const r = rows[i];
       if (!r || r.every(c => !c)) continue;
-      const student = studentIdx >= 0 ? (r[studentIdx] || "").trim() : `Row ${i}`;
+
+      let student = studentIdx >= 0 ? (r[studentIdx] || "").trim() : "";
       const course = courseIdx >= 0 ? (r[courseIdx] || "").trim() : (targetCourseName || "");
-      const mark = hscMarkIdx >= 0 ? cleanNum(r[hscMarkIdx]) : NaN;
-      let band = bandIdx >= 0 ? parseInt(String(r[bandIdx]).replace(/[^0-9]/g, ""), 10) : NaN;
+      let mark = hscMarkIdx >= 0 ? cleanNum(r[hscMarkIdx]) : NaN;
+      if (Number.isNaN(mark) && examMarkIdx >= 0) mark = cleanNum(r[examMarkIdx]);
+
+      let band = NaN;
+      if (bandIdx >= 0) {
+        const rawBand = String(r[bandIdx] || "").trim().toUpperCase();
+        if (/^E[1-4]$/.test(rawBand)) {
+          // Extension band mapping: E4->6, E3->5, E2->4, E1->3
+          band = { E4: 6, E3: 5, E2: 4, E1: 3 }[rawBand];
+        } else {
+          band = parseInt(rawBand.replace(/[^0-9]/g, ""), 10);
+        }
+      }
       if (Number.isNaN(band) && !Number.isNaN(mark)) {
         band = markToBand(mark);
       }
+
       const explicitRank = rankIdx >= 0 ? parseInt(String(r[rankIdx]).replace(/[^0-9]/g, ""), 10) : NaN;
-      if (!student && Number.isNaN(mark) && Number.isNaN(band)) continue;
+
+      // Skip summary/header rows
+      if (/^(total|mean|average|cohort|summary)/i.test(student || course)) continue;
+
+      // Fill down student name if NESA grouped layout leaves Student blank on subsequent course rows
+      if (student) {
+        lastStudent = student;
+      } else if (course && lastStudent && (!Number.isNaN(mark) || !Number.isNaN(band))) {
+        student = lastStudent;
+      } else if (!student && (!Number.isNaN(mark) || !Number.isNaN(band))) {
+        student = `Row ${i}`;
+      }
+
+      if (!course && Number.isNaN(mark) && Number.isNaN(band)) continue;
+      if (Number.isNaN(mark) && Number.isNaN(band)) continue;
+
       records.push({ student, course, mark, band, explicitRank });
     }
 
-    // Group by student to compute where targetCourseName ranked among each student's courses
+    const detectedCourses = new Set();
+    records.forEach(x => { if (x.course) detectedCourses.add(x.course); });
+    const onlyOneCourseInFile = detectedCourses.size === 1;
+
     const byStudent = new Map();
     for (const rec of records) {
       const key = rec.student || "Unknown";
@@ -265,20 +304,17 @@ window.RAP_PARSER = (function () {
     let matchedStudents = 0;
     let totalMark = 0;
     let markCount = 0;
-    const detectedCourses = new Set();
 
     for (const [, list] of byStudent.entries()) {
-      list.forEach(x => { if (x.course) detectedCourses.add(x.course); });
-      // Sort student's courses descending by HSC mark (or band)
       const sorted = [...list].sort((a, b) => {
         const am = Number.isNaN(a.mark) ? (a.band || 0) * 10 : a.mark;
         const bm = Number.isNaN(b.mark) ? (b.band || 0) * 10 : b.mark;
         return bm - am;
       });
 
-      const targetIdx = targetCourseName
+      const targetIdx = targetCourseName && !onlyOneCourseInFile
         ? sorted.findIndex(x => courseNamesMatch(x.course, targetCourseName))
-        : (sorted.length === 1 ? 0 : -1);
+        : (onlyOneCourseInFile ? 0 : (sorted.length === 1 ? 0 : -1));
 
       if (targetIdx !== -1) {
         const targetRec = sorted[targetIdx];
@@ -308,8 +344,8 @@ window.RAP_PARSER = (function () {
       ranks,
       meanMark: markCount > 0 ? (totalMark / markCount).toFixed(1) : "",
       summary: matchedStudents > 0
-        ? `Matched ${matchedStudents} student(s) in "${targetCourseName}". Auto-calculated Band distribution & Best-to-7th Course Rankings.`
-        : `Parsed ${records.length} student rows, but none matched "${targetCourseName}". Detected courses: ${Array.from(detectedCourses).join(", ") || "none"}.`
+        ? `Matched ${matchedStudents} student(s) for "${targetCourseName || Array.from(detectedCourses)[0]}". Auto-calculated Band distribution & Course Rankings.`
+        : `Parsed ${records.length} rows, but none matched "${targetCourseName}". Detected courses: ${Array.from(detectedCourses).join(", ") || "none"}.`
     };
   }
 
@@ -327,7 +363,7 @@ window.RAP_PARSER = (function () {
 
     const nameIdx = findCol(["component", "assessment", "task", "name"]);
     const weightIdx = findCol(["weight", "syllabus"]);
-    const meanIdx = findCol(["school mean", "mean", "contribution", "mark"]);
+    const meanIdx = findCol(["school mean", "contribution", "mean", "mark"]);
 
     const components = [];
     for (let i = hdrIdx + 1; i < rows.length; i++) {
@@ -337,6 +373,7 @@ window.RAP_PARSER = (function () {
       if (!name || /^(total|summary)/i.test(name)) continue;
       const weighting = weightIdx >= 0 ? cleanNum(r[weightIdx]) : cleanNum(r[1]);
       const mean = meanIdx >= 0 ? cleanNum(r[meanIdx]) : cleanNum(r[2]);
+      if (Number.isNaN(weighting) && Number.isNaN(mean)) continue;
       components.push({
         name,
         weighting: Number.isNaN(weighting) ? "" : weighting,
@@ -351,21 +388,8 @@ window.RAP_PARSER = (function () {
     };
   }
 
-  function parseGroupStats(rows, rawText) {
+  function parseGroupStats(rows, rawText, targetCourseName) {
     const stats = {};
-    const pairs = [];
-    for (const r of rows) {
-      if (r.length >= 2) {
-        pairs.push([normalizeHeader(r[0]), r[1]]);
-      }
-    }
-
-    // Also scan raw text lines for "Label: Value"
-    String(rawText || "").split(/\r?\n/).forEach(line => {
-      const m = line.match(/^\s*([A-Za-z0-9\/\s\-()]+?)\s*[:=\t]\s*([+\-−]?\d+(?:\.\d+)?)\s*$/);
-      if (m) pairs.push([normalizeHeader(m[1]), m[2]]);
-    });
-
     const assign = (key, val) => {
       const n = cleanNum(val);
       if (!Number.isNaN(n)) {
@@ -373,20 +397,84 @@ window.RAP_PARSER = (function () {
       }
     };
 
-    for (const [label, val] of pairs) {
-      if (label.includes("school assessment") && label.includes("sd")) assign("schoolAssessSD", val);
-      else if (label.includes("school assessment")) assign("schoolAssessMean", val);
-      else if (label.includes("moderated") && label.includes("sd")) assign("modAssessSD", val);
-      else if (label.includes("moderated")) assign("modAssessMean", val);
-      else if ((label.includes("exam") || label.includes("examination")) && label.includes("sd")) assign("examSD", val);
-      else if (label.includes("exam") || label.includes("examination")) assign("examMean", val);
-      else if (label.includes("state") && label.includes("sd")) assign("stateSD", val);
-      else if (label.includes("state mean") || label === "state") assign("stateMean", val);
-      else if (label.includes("variance")) assign("variance", val);
-      else if (label.includes("z score") || label.includes("zscore")) assign("zScore", val);
+    // 1. Check horizontal wide table (e.g. Course | School Assess Mean | School Assess SD | Mod Assess Mean | ... )
+    const hdrIdx = findHeaderRow(rows, ["course", "school assessment", "moderated", "exam", "examination", "state mean", "variance", "z score", "mean", "sd"]);
+    const headers = (rows[hdrIdx] || []).map(normalizeHeader);
+    const hasWideHeaders = headers.some(h => h.includes("moderated") || h.includes("school assessment") || h.includes("examination") || h.includes("state mean") || h.includes("z score"));
+
+    if (hasWideHeaders && rows.length > hdrIdx + 1) {
+      const courseCol = headers.findIndex(h => h.includes("course") || h.includes("subject"));
+      let dataRow = rows[hdrIdx + 1];
+      if (courseCol !== -1 && targetCourseName) {
+        const matchedRow = rows.slice(hdrIdx + 1).find(r => courseNamesMatch(r[courseCol], targetCourseName));
+        if (matchedRow) dataRow = matchedRow;
+      }
+
+      headers.forEach((h, idx) => {
+        const val = dataRow ? dataRow[idx] : "";
+        if (!val) return;
+        if (h.includes("school assessment") && h.includes("sd")) assign("schoolAssessSD", val);
+        else if (h.includes("school assessment")) assign("schoolAssessMean", val);
+        else if (h.includes("moderated") && h.includes("sd")) assign("modAssessSD", val);
+        else if (h.includes("moderated")) assign("modAssessMean", val);
+        else if ((h.includes("exam") || h.includes("examination")) && h.includes("sd")) assign("examSD", val);
+        else if (h.includes("exam") || h.includes("examination")) assign("examMean", val);
+        else if (h.includes("state") && h.includes("sd")) assign("stateSD", val);
+        else if (h.includes("state mean") || h === "state") assign("stateMean", val);
+        else if (h.includes("variance")) assign("variance", val);
+        else if (h.includes("z score") || h.includes("zscore")) assign("zScore", val);
+      });
+
+      // Also check row-based table where col 0 is measure (e.g. "Examination Mark") & columns are School Mean | School SD | State Mean | State SD
+      const schMeanCol = headers.findIndex(h => h.includes("school mean") || h === "school" || h === "mean");
+      const schSdCol = headers.findIndex(h => h.includes("school sd") || h === "sd" || h.includes("std dev"));
+      const stMeanCol = headers.findIndex(h => h.includes("state mean") || h === "state");
+      const stSdCol = headers.findIndex(h => h.includes("state sd"));
+      if (schMeanCol !== -1) {
+        for (let i = hdrIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          const label = normalizeHeader(r[0]);
+          if (label.includes("school assessment")) {
+            assign("schoolAssessMean", r[schMeanCol]);
+            if (schSdCol !== -1) assign("schoolAssessSD", r[schSdCol]);
+          } else if (label.includes("moderated")) {
+            assign("modAssessMean", r[schMeanCol]);
+            if (schSdCol !== -1) assign("modAssessSD", r[schSdCol]);
+          } else if (label.includes("exam")) {
+            assign("examMean", r[schMeanCol]);
+            if (schSdCol !== -1) assign("examSD", r[schSdCol]);
+            if (stMeanCol !== -1) assign("stateMean", r[stMeanCol]);
+            if (stSdCol !== -1) assign("stateSD", r[stSdCol]);
+          }
+        }
+      }
     }
 
-    // Auto-calculate variance if examMean & stateMean present and variance missing
+    // 2. Fallback: 2-column key-value rows or "Label: Value" text lines
+    if (Object.keys(stats).length === 0) {
+      const pairs = [];
+      for (const r of rows) {
+        if (r.length >= 2) pairs.push([normalizeHeader(r[0]), r[1]]);
+      }
+      String(rawText || "").split(/\r?\n/).forEach(line => {
+        const m = line.match(/^\s*([A-Za-z0-9\/\s\-()]+?)\s*[:=\t]\s*([+\-−]?\d+(?:\.\d+)?)\s*$/);
+        if (m) pairs.push([normalizeHeader(m[1]), m[2]]);
+      });
+
+      for (const [label, val] of pairs) {
+        if (label.includes("school assessment") && label.includes("sd")) assign("schoolAssessSD", val);
+        else if (label.includes("school assessment")) assign("schoolAssessMean", val);
+        else if (label.includes("moderated") && label.includes("sd")) assign("modAssessSD", val);
+        else if (label.includes("moderated")) assign("modAssessMean", val);
+        else if ((label.includes("exam") || label.includes("examination")) && label.includes("sd")) assign("examSD", val);
+        else if (label.includes("exam") || label.includes("examination")) assign("examMean", val);
+        else if (label.includes("state") && label.includes("sd")) assign("stateSD", val);
+        else if (label.includes("state mean") || label === "state") assign("stateMean", val);
+        else if (label.includes("variance")) assign("variance", val);
+        else if (label.includes("z score") || label.includes("zscore")) assign("zScore", val);
+      }
+    }
+
     if (!stats.variance && stats.examMean && stats.stateMean) {
       const diff = Number(stats.examMean) - Number(stats.stateMean);
       stats.variance = (diff > 0 ? "+" : "") + diff.toFixed(2).replace(/\.00$/, "");
@@ -401,6 +489,13 @@ window.RAP_PARSER = (function () {
   }
 
   function parseRapInput(rawText, options = {}) {
+    if (isBinarySpreadsheet(rawText)) {
+      return {
+        type: "error",
+        summary: "This file is an Excel (.xlsx) binary workbook. Open it in Excel, select the table cells (Cmd+A, Cmd+C), and paste directly into the text box below—or Save As CSV (.csv)."
+      };
+    }
+
     const rows = parseTableFromText(rawText);
     const forcedType = options.forceType && options.forceType !== "auto" ? options.forceType : null;
     const type = forcedType || detectReportType(rows, rawText);
@@ -408,12 +503,12 @@ window.RAP_PARSER = (function () {
     if (type === "itemAnalysis") return parseItemAnalysis(rows);
     if (type === "principalsList") return parsePrincipalsList(rows, options.courseName || "");
     if (type === "components") return parseComponents(rows);
-    if (type === "groupStats") return parseGroupStats(rows, rawText);
+    if (type === "groupStats") return parseGroupStats(rows, rawText, options.courseName || "");
 
     return {
       type: "unknown",
       rowsPreview: rows.slice(0, 5),
-      summary: "Could not auto-detect the RAP report type. Try selecting the report type manually from the dropdown."
+      summary: "Could not auto-detect the RAP report type. Try selecting the report type manually from the dropdown or pasting just the table rows."
     };
   }
 

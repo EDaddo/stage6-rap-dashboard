@@ -461,7 +461,7 @@
     }
 
     const rowH = 28;
-    const padL = 95, padR = 60, padT = 18, padB = 18;
+    const padL = 95, padR = 60, padT = 18, padB = 26;
     const w = 560;
     const h = padT + padB + valid.length * rowH;
     const midX = padL + (w - padL - padR) / 2;
@@ -898,6 +898,7 @@
     const ap = h.assessmentProgram || {};
     const wn = h.whatNext || {};
     const topics = getCourseTopics(course.courseName, "prelim");
+    const hscTopicsList = getCourseTopics(course.courseName, "hsc");
     const m = calcCourseMetrics(course);
 
     const itemsRows = (h.itemAnalysis || []).map((row, idx) => {
@@ -916,7 +917,7 @@
           <td style="width:92px;"><input type="number" step="0.01" class="table-input" data-item-field="state" data-index="${idx}" value="${esc(row.state)}" placeholder="0.00" /></td>
           <td style="width:100px;"><span class="diff-pill ${diffClass}">${diffText}</span></td>
           <td style="width:105px;"><input type="number" step="0.01" class="table-input" data-item-field="school" data-index="${idx}" value="${esc(row.school)}" placeholder="0.00" /></td>
-          <td><input type="text" class="table-input" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" placeholder="Topic / Content area" /></td>
+          <td><input type="text" class="table-input" list="hscTopicSuggestions" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" placeholder="Pick or type topic..." /></td>
           <td><input type="text" class="table-input" data-item-field="outcomes" data-index="${idx}" value="${esc(row.outcomes)}" placeholder="e.g. EN12-1" /></td>
           <td style="width:40px; text-align:center;"><button type="button" class="btn-icon" data-action="remove-item" data-index="${idx}" title="Remove row">&times;</button></td>
         </tr>
@@ -1033,6 +1034,9 @@
         </div>
 
         <div class="table-wrap" style="margin-bottom:14px;">
+          <datalist id="hscTopicSuggestions">
+            ${hscTopicsList.map(t => `<option value="${esc(t)}"></option>`).join("")}
+          </datalist>
           <table class="data-table">
             <thead>
               <tr>
@@ -2030,15 +2034,30 @@
     document.getElementById("btnOpenRapModal").addEventListener("click", openRapModal);
     document.getElementById("btnCloseRapModal").addEventListener("click", closeRapModal);
 
-    document.getElementById("rapFileInput").addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        document.getElementById("rapPasteArea").value = ev.target.result || "";
+    document.getElementById("rapFileInput").addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const course = getActiveCourse();
+      if (!course) return;
+      const forceType = document.getElementById("rapReportTypeSelect").value;
+
+      if (files.length === 1) {
+        const text = await files[0].text();
+        document.getElementById("rapPasteArea").value = text;
         previewRapImport();
-      };
-      reader.readAsText(file);
+        return;
+      }
+
+      // Multi-file RAP import: parse every selected file independently
+      const results = [];
+      for (const f of files) {
+        const text = await f.text();
+        const res = parseRapInput(text, { forceType: "auto", courseName: course.courseName });
+        res.fileName = f.name;
+        results.push(res);
+      }
+      pendingRapParsed = results;
+      renderRapPreviewList(results, course);
     });
 
     document.querySelectorAll("[data-sample-rap]").forEach(btn => {
@@ -2198,6 +2217,43 @@
     document.getElementById("rapModalBackdrop").classList.add("hidden");
   }
 
+  function formatRapResultSummary(res, course) {
+    let detailsHtml = `<strong>${res.fileName ? esc(res.fileName) + ": " : ""}Detected ${esc(res.type)}</strong> &mdash; ${esc(res.summary)}`;
+    if (res.type === "itemAnalysis" && res.items.length > 0) {
+      detailsHtml += `<div style="margin-top:4px;">Sample: ${res.items.slice(0, 3).map(i => `${esc(i.q)} (State ${esc(i.state)}, School ${esc(i.school)})`).join(" | ")}</div>`;
+    } else if (res.type === "principalsList") {
+      detailsHtml += `<div style="margin-top:4px;">Bands: B6=${res.bands.band6}, B5=${res.bands.band5}, B4=${res.bands.band4}, B3=${res.bands.band3}, B2=${res.bands.band2}, B1=${res.bands.band1} | Ranks 1–3: ${res.ranks.rank1 + res.ranks.rank2 + res.ranks.rank3}</div>`;
+      if (res.matchedStudents === 0 && res.detectedCourses.length > 0) {
+        detailsHtml += `<div style="margin-top:4px; color:var(--amber);">Note: Active course is "${esc(course.courseName)}". Detected in file: ${res.detectedCourses.map(esc).join(", ")}.</div>`;
+      }
+    } else if (res.type === "groupStats") {
+      detailsHtml += `<div style="margin-top:4px;">Fields: ${Object.entries(res.stats).map(([k, v]) => `${esc(k)}=${esc(v)}`).join(", ")}</div>`;
+    }
+    return detailsHtml;
+  }
+
+  function renderRapPreviewList(results, course) {
+    const box = document.getElementById("rapPreviewBox");
+    const applyBtn = document.getElementById("btnApplyRapData");
+    const valid = results.filter(r => r.type !== "unknown" && r.type !== "error");
+
+    if (valid.length === 0) {
+      box.className = "rap-preview error";
+      box.classList.remove("hidden");
+      box.innerHTML = results.map(r => `<div>${r.fileName ? `<strong>${esc(r.fileName)}:</strong> ` : ""}${esc(r.summary)}</div>`).join("");
+      applyBtn.disabled = true;
+      return;
+    }
+
+    box.className = "rap-preview";
+    box.classList.remove("hidden");
+    box.innerHTML = results.map(r => {
+      const isBad = r.type === "unknown" || r.type === "error";
+      return `<div style="margin-bottom:8px; ${isBad ? "color:var(--red);" : ""}">${isBad ? `<strong>${esc(r.fileName || "Error")}:</strong> ${esc(r.summary)}` : formatRapResultSummary(r, course)}</div>`;
+    }).join("");
+    applyBtn.disabled = false;
+  }
+
   function previewRapImport() {
     const course = getActiveCourse();
     if (!course) return;
@@ -2215,62 +2271,40 @@
     }
 
     const res = parseRapInput(rawText, { forceType, courseName: course.courseName });
-    pendingRapParsed = res;
-
-    if (res.type === "unknown") {
-      box.className = "rap-preview error";
-      box.classList.remove("hidden");
-      box.textContent = res.summary;
-      applyBtn.disabled = true;
-      return;
-    }
-
-    box.className = "rap-preview";
-    box.classList.remove("hidden");
-
-    let detailsHtml = `<strong>Detected: ${esc(res.type)}</strong> &mdash; ${esc(res.summary)}`;
-    if (res.type === "itemAnalysis" && res.items.length > 0) {
-      detailsHtml += `<div style="margin-top:6px;">Sample: ${res.items.slice(0, 3).map(i => `${esc(i.q)} (State ${esc(i.state)}, School ${esc(i.school)})`).join(" | ")}</div>`;
-    } else if (res.type === "principalsList") {
-      detailsHtml += `<div style="margin-top:6px;">Bands: B6=${res.bands.band6}, B5=${res.bands.band5}, B4=${res.bands.band4}, B3=${res.bands.band3}, B2=${res.bands.band2}, B1=${res.bands.band1} | Ranks 1–3: ${res.ranks.rank1 + res.ranks.rank2 + res.ranks.rank3}</div>`;
-      if (res.matchedStudents === 0 && res.detectedCourses.length > 0) {
-        detailsHtml += `<div style="margin-top:4px; color:var(--amber);">Note: Your active course is "${esc(course.courseName)}". Detected courses in file: ${res.detectedCourses.map(esc).join(", ")}.</div>`;
-      }
-    } else if (res.type === "groupStats") {
-      detailsHtml += `<div style="margin-top:6px;">Fields: ${Object.entries(res.stats).map(([k, v]) => `${esc(k)}=${esc(v)}`).join(", ")}</div>`;
-    }
-
-    box.innerHTML = detailsHtml;
-    applyBtn.disabled = false;
+    pendingRapParsed = [res];
+    renderRapPreviewList([res], course);
   }
 
   function applyRapImport() {
     const course = getActiveCourse();
     if (!course || !pendingRapParsed) return;
-    const res = pendingRapParsed;
+    const list = Array.isArray(pendingRapParsed) ? pendingRapParsed : [pendingRapParsed];
     const h = course.postHsc;
-
-    if (res.type === "itemAnalysis" && res.items.length > 0) {
-      h.itemAnalysis = res.items;
-    } else if (res.type === "principalsList") {
-      Object.entries(res.bands).forEach(([k, v]) => { h.actualBands[k] = String(v); });
-      Object.entries(res.ranks).forEach(([k, v]) => { h.principalsRanks[k] = String(v); });
-      if (res.matchedStudents > 0 && !hasVal(course.cohortSize)) {
-        course.cohortSize = String(res.matchedStudents);
-      }
-    } else if (res.type === "components" && res.components.length > 0) {
-      h.componentsApplicable = true;
-      h.components = res.components;
-    } else if (res.type === "groupStats") {
-      Object.assign(h.groupStats, res.stats);
-    }
-
     h.rapImportLog = h.rapImportLog || [];
-    h.rapImportLog.push({
-      date: new Date().toLocaleDateString("en-AU"),
-      reportType: res.type,
-      rows: (res.items && res.items.length) || res.matchedStudents || (res.components && res.components.length) || 1
-    });
+
+    for (const res of list) {
+      if (res.type === "unknown" || res.type === "error") continue;
+      if (res.type === "itemAnalysis" && res.items.length > 0) {
+        h.itemAnalysis = res.items;
+      } else if (res.type === "principalsList") {
+        Object.entries(res.bands).forEach(([k, v]) => { h.actualBands[k] = String(v); });
+        Object.entries(res.ranks).forEach(([k, v]) => { h.principalsRanks[k] = String(v); });
+        if (res.matchedStudents > 0 && !hasVal(course.cohortSize)) {
+          course.cohortSize = String(res.matchedStudents);
+        }
+      } else if (res.type === "components" && res.components.length > 0) {
+        h.componentsApplicable = true;
+        h.components = res.components;
+      } else if (res.type === "groupStats") {
+        Object.assign(h.groupStats, res.stats);
+      }
+
+      h.rapImportLog.push({
+        date: new Date().toLocaleDateString("en-AU"),
+        reportType: res.type,
+        rows: (res.items && res.items.length) || res.matchedStudents || (res.components && res.components.length) || 1
+      });
+    }
 
     state.scope = "course";
     state.activeTab = "post-hsc";
