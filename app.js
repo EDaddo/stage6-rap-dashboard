@@ -460,10 +460,10 @@
       return `<p class="section-desc">Enter or import Item Analysis State &amp; West Wallsend means to visualise question-by-question variance.</p>`;
     }
 
-    const hasAnyContent = valid.some(r => hasVal(r.content));
+    const hasAnyLabel = valid.some(r => hasVal(r.outcomes) || hasVal(r.content));
     const rowH = 28;
-    const padL = hasAnyContent ? 165 : 95, padR = 60, padT = 18, padB = 26;
-    const w = hasAnyContent ? 630 : 560;
+    const padL = hasAnyLabel ? 165 : 95, padR = 60, padT = 18, padB = 26;
+    const w = hasAnyLabel ? 630 : 560;
     const h = padT + padB + valid.length * rowH;
     const midX = padL + (w - padL - padR) / 2;
     const diffs = valid.map(r => Number(r.school) - Number(r.state));
@@ -481,8 +481,9 @@
       const x = diff >= 0 ? midX : midX - barW;
       const fill = diff >= 0 ? "#0f766e" : "#be123c";
       const labelTxt = (diff >= 0 ? "+" : "") + diff.toFixed(2);
-      const fullQ = hasVal(r.content) ? `${r.q} — ${r.content}` : r.q;
-      const maxChars = hasAnyContent ? 25 : 13;
+      const subLabel = hasVal(r.outcomes) ? r.outcomes : r.content;
+      const fullQ = hasVal(subLabel) ? `${r.q} — ${subLabel}` : r.q;
+      const maxChars = hasAnyLabel ? 25 : 13;
       const qLabel = fullQ.length > maxChars ? fullQ.slice(0, maxChars - 1) + "…" : fullQ;
 
       svg += `<text x="${padL - 8}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="#1e293b"><title>${esc(fullQ)}</title>${esc(qLabel)}</text>`;
@@ -915,13 +916,13 @@
 
       return `
         <tr class="${rowCls}">
-          <td><input type="text" class="table-input" data-item-field="q" data-index="${idx}" value="${esc(row.q)}" placeholder="Q1" /></td>
-          <td style="width:74px;"><input type="number" step="0.5" class="table-input" data-item-field="marks" data-index="${idx}" value="${esc(row.marks)}" placeholder="Max" /></td>
-          <td style="width:92px;"><input type="number" step="0.01" class="table-input" data-item-field="state" data-index="${idx}" value="${esc(row.state)}" placeholder="0.00" /></td>
+          <td><input type="text" class="table-input" data-item-field="q" data-index="${idx}" value="${esc(row.q)}" /></td>
+          <td style="width:74px;"><input type="number" step="0.5" class="table-input" data-item-field="marks" data-index="${idx}" value="${esc(row.marks)}" /></td>
+          <td style="width:92px;"><input type="number" step="0.01" class="table-input" data-item-field="state" data-index="${idx}" value="${esc(row.state)}" /></td>
           <td style="width:100px;"><span class="diff-pill ${diffClass}">${diffText}</span></td>
-          <td style="width:105px;"><input type="number" step="0.01" class="table-input" data-item-field="school" data-index="${idx}" value="${esc(row.school)}" placeholder="0.00" /></td>
-          <td><input type="text" class="table-input" list="hscTopicSuggestions" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" placeholder="e.g. Religion in Pompeii" /></td>
-          <td><input type="text" class="table-input" data-item-field="outcomes" data-index="${idx}" value="${esc(row.outcomes)}" placeholder="e.g. EN12-1" /></td>
+          <td style="width:105px;"><input type="number" step="0.01" class="table-input" data-item-field="school" data-index="${idx}" value="${esc(row.school)}" /></td>
+          <td><input type="text" class="table-input" list="hscTopicSuggestions" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" /></td>
+          <td><input type="text" class="table-input" data-item-field="outcomes" data-index="${idx}" value="${esc(row.outcomes)}" /></td>
           <td style="width:40px; text-align:center;"><button type="button" class="btn-icon" data-action="remove-item" data-index="${idx}" title="Remove row">&times;</button></td>
         </tr>
       `;
@@ -1053,8 +1054,8 @@
                 <th>State</th>
                 <th>+ or &ndash; State</th>
                 <th>West Wallsend</th>
-                <th>Content / Question Focus</th>
-                <th>Syllabus Outcomes</th>
+                <th>Course Topic</th>
+                <th>Content Focus</th>
                 <th></th>
               </tr>
             </thead>
@@ -2386,7 +2387,7 @@
         <p><strong>Principal's Ranks (1st–7th):</strong> Best:${esc(course.postHsc.principalsRanks.rank1 || 0)}, 2nd:${esc(course.postHsc.principalsRanks.rank2 || 0)}, 3rd:${esc(course.postHsc.principalsRanks.rank3 || 0)}, 4th:${esc(course.postHsc.principalsRanks.rank4 || 0)}, 5th:${esc(course.postHsc.principalsRanks.rank5 || 0)}, 6th:${esc(course.postHsc.principalsRanks.rank6 || 0)}, 7th:${esc(course.postHsc.principalsRanks.rank7 || 0)}</p>
         <p><strong>Group Statistics:</strong> School Assess: ${esc(course.postHsc.groupStats.schoolAssessMean || "—")} | Mod Assess: ${esc(course.postHsc.groupStats.modAssessMean || "—")} | Exam Mean: ${esc(course.postHsc.groupStats.examMean || "—")} | State Mean: ${esc(course.postHsc.groupStats.stateMean || "—")} | Variance: ${esc(course.postHsc.groupStats.variance || "—")} | Z: ${esc(course.postHsc.groupStats.zScore || "—")}</p>
         <table class="print-table">
-          <thead><tr><th>Q</th><th>Marks</th><th>State</th><th>+/- State</th><th>West Wallsend</th><th>Content</th><th>Outcomes</th></tr></thead>
+          <thead><tr><th>Q</th><th>Marks</th><th>State</th><th>+/- State</th><th>West Wallsend</th><th>Course Topic</th><th>Content Focus</th></tr></thead>
           <tbody>
             ${(course.postHsc.itemAnalysis || []).map(r => {
               const hasDiff = hasVal(r.state) && hasVal(r.school);
