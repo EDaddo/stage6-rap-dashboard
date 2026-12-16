@@ -460,16 +460,17 @@
       return `<p class="section-desc">Enter or import Item Analysis State &amp; West Wallsend means to visualise question-by-question variance.</p>`;
     }
 
+    const hasAnyContent = valid.some(r => hasVal(r.content));
     const rowH = 28;
-    const padL = 95, padR = 60, padT = 18, padB = 26;
-    const w = 560;
+    const padL = hasAnyContent ? 165 : 95, padR = 60, padT = 18, padB = 26;
+    const w = hasAnyContent ? 630 : 560;
     const h = padT + padB + valid.length * rowH;
     const midX = padL + (w - padL - padR) / 2;
     const diffs = valid.map(r => Number(r.school) - Number(r.state));
     const maxAbs = Math.max(1, ...diffs.map(d => Math.abs(d)));
     const halfW = (w - padL - padR) / 2;
 
-    let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:620px; height:auto;">`;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:680px; height:auto;">`;
     svg += `<line x1="${midX}" y1="${padT - 6}" x2="${midX}" y2="${h - padB + 4}" stroke="#64748b" stroke-width="1.5" />`;
     svg += `<text x="${midX}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#002b5c">State Mean (0.00)</text>`;
 
@@ -480,9 +481,11 @@
       const x = diff >= 0 ? midX : midX - barW;
       const fill = diff >= 0 ? "#0f766e" : "#be123c";
       const labelTxt = (diff >= 0 ? "+" : "") + diff.toFixed(2);
-      const qLabel = r.q.length > 13 ? r.q.slice(0, 12) + "…" : r.q;
+      const fullQ = hasVal(r.content) ? `${r.q} — ${r.content}` : r.q;
+      const maxChars = hasAnyContent ? 25 : 13;
+      const qLabel = fullQ.length > maxChars ? fullQ.slice(0, maxChars - 1) + "…" : fullQ;
 
-      svg += `<text x="${padL - 8}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="#1e293b">${esc(qLabel)}</text>`;
+      svg += `<text x="${padL - 8}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="#1e293b"><title>${esc(fullQ)}</title>${esc(qLabel)}</text>`;
       svg += `<rect x="${x}" y="${y + 2}" width="${Math.max(2, barW)}" height="16" rx="4" fill="${fill}" opacity="0.88" />`;
       const valX = diff >= 0 ? x + barW + 5 : x - 5;
       const anchor = diff >= 0 ? "start" : "end";
@@ -917,7 +920,7 @@
           <td style="width:92px;"><input type="number" step="0.01" class="table-input" data-item-field="state" data-index="${idx}" value="${esc(row.state)}" placeholder="0.00" /></td>
           <td style="width:100px;"><span class="diff-pill ${diffClass}">${diffText}</span></td>
           <td style="width:105px;"><input type="number" step="0.01" class="table-input" data-item-field="school" data-index="${idx}" value="${esc(row.school)}" placeholder="0.00" /></td>
-          <td><input type="text" class="table-input" list="hscTopicSuggestions" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" placeholder="Pick or type topic..." /></td>
+          <td><input type="text" class="table-input" list="hscTopicSuggestions" data-item-field="content" data-index="${idx}" value="${esc(row.content)}" placeholder="e.g. Religion in Pompeii" /></td>
           <td><input type="text" class="table-input" data-item-field="outcomes" data-index="${idx}" value="${esc(row.outcomes)}" placeholder="e.g. EN12-1" /></td>
           <td style="width:40px; text-align:center;"><button type="button" class="btn-icon" data-action="remove-item" data-index="${idx}" title="Remove row">&times;</button></td>
         </tr>
@@ -1050,7 +1053,7 @@
                 <th>State</th>
                 <th>+ or &ndash; State</th>
                 <th>West Wallsend</th>
-                <th>Content</th>
+                <th>Content / Question Focus</th>
                 <th>Syllabus Outcomes</th>
                 <th></th>
               </tr>
@@ -2237,6 +2240,8 @@
       if (res.matchedStudents === 0 && res.detectedCourses.length > 0) {
         detailsHtml += `<div style="margin-top:4px; color:var(--amber);">Note: Active course is "${esc(course.courseName)}". Detected in file: ${res.detectedCourses.map(esc).join(", ")}.</div>`;
       }
+    } else if (res.type === "bandTable") {
+      detailsHtml += `<div style="margin-top:4px;">Bands: B6=${res.bands.band6}, B5=${res.bands.band5}, B4=${res.bands.band4}, B3=${res.bands.band3}, B2=${res.bands.band2}, B1=${res.bands.band1}</div>`;
     } else if (res.type === "groupStats") {
       detailsHtml += `<div style="margin-top:4px;">Fields: ${Object.entries(res.stats).map(([k, v]) => `${esc(k)}=${esc(v)}`).join(", ")}</div>`;
     }
@@ -2303,10 +2308,14 @@
         if (res.matchedStudents > 0 && !hasVal(course.cohortSize)) {
           course.cohortSize = String(res.matchedStudents);
         }
+      } else if (res.type === "bandTable") {
+        Object.entries(res.bands).forEach(([k, v]) => { h.actualBands[k] = String(v); });
       } else if (res.type === "components" && res.components.length > 0) {
         h.componentsApplicable = true;
         h.components = res.components;
-      } else if (res.type === "groupStats") {
+      } else if (res.type === "bandTable") {
+      detailsHtml += `<div style="margin-top:4px;">Bands: B6=${res.bands.band6}, B5=${res.bands.band5}, B4=${res.bands.band4}, B3=${res.bands.band3}, B2=${res.bands.band2}, B1=${res.bands.band1}</div>`;
+    } else if (res.type === "groupStats") {
         Object.assign(h.groupStats, res.stats);
       }
 

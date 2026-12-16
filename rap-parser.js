@@ -123,16 +123,19 @@ window.RAP_PARSER = (function () {
   function detectReportType(rows, rawText) {
     const sampleText = rows.slice(0, 20).map(r => r.map(normalizeHeader).join(" ")).join(" ") + " " + normalizeHeader(rawText.slice(0, 900));
     const hasGroupStats = /\b(group statistics|moderated|school assessment|examination mean|exam mean|z score|zscore|school state variance|state sd|school sd)\b/.test(sampleText);
-    const hasStudent = (/\b(student|candidate|pupil)\b/.test(sampleText) && /\b(band|hsc mark|course|subject|exam mark|assessment mark)\b/.test(sampleText)) ||
-                       (/\bcourse\b/.test(sampleText) && /\bband\b/.test(sampleText) && /\bhsc mark\b/.test(sampleText));
     const hasQuestionWord = /\b(question|item|q no)\b/.test(sampleText) ||
                             rows.slice(0, 10).some(r => r.some(c => normalizeHeader(c) === "q"));
+    const hasStudent = (/\b(student|candidate|pupil)\b/.test(sampleText) && !hasQuestionWord) ||
+                       (/\bcourse\b/.test(sampleText) && /\bband\b/.test(sampleText) && /\bhsc mark\b/.test(sampleText)) ||
+                       /\bprincipals? results? list\b/.test(sampleText);
+    const hasBandTable = /\bband 6\b/.test(sampleText) && /\bband 5\b/.test(sampleText) && /\bband 4\b/.test(sampleText);
     const hasItem = hasQuestionWord && /\b(state|max|marks?|school|west wallsend)\b/.test(sampleText);
     const hasComponent = /\b(component|weighting|syllabus weighting|contribution)\b/.test(sampleText) && /\b(mean|weight|component|contribution)\b/.test(sampleText);
 
     if (hasGroupStats && !hasQuestionWord) return "groupStats";
     if (hasItem) return "itemAnalysis";
     if (hasStudent) return "principalsList";
+    if (hasBandTable) return "bandTable";
     if (hasComponent) return "components";
     if (hasGroupStats) return "groupStats";
 
@@ -159,7 +162,7 @@ window.RAP_PARSER = (function () {
     let stateIdx = findCol(["state mean", "state"], h => h.includes("or") || h.includes("diff") || h.includes("var") || h.includes("count") || h.includes("student"));
     let schoolIdx = findCol(["west wallsend", "school mean", "class mean", "group mean", "school"], h => h.includes("count") || h.includes("student") || h.includes("candidate"));
     let countIdx = findCol(["school count", "no of students", "number of students", "school candidates", "candidates", "students", "school n", "count"], h => h.includes("state"));
-    let contentIdx = findCol(["content", "topic", "module", "area"]);
+    let contentIdx = findCol(["content", "question description", "item description", "description", "desc", "focus", "subheading", "heading", "criteria", "title", "topic", "module", "area"]);
     let outcomeIdx = findCol(["outcome", "syllabus"]);
 
     if (qIdx === -1) qIdx = 0;
@@ -239,9 +242,30 @@ window.RAP_PARSER = (function () {
     return 1;
   }
 
+  function extractMarkAndBand(cellText) {
+    const s = String(cellText || "").trim();
+    if (!s || s === "-" || /^n\/?a$/i.test(s)) return { mark: NaN, band: NaN };
+    // Check explicit band formats like "Band 5", "B5", "E4", or "84 (Band 5)" / "84 / 5"
+    let band = NaN;
+    const extMatch = s.match(/\b(E[1-4])\b/i);
+    if (extMatch) {
+      band = { E4: 6, E3: 5, E2: 4, E1: 3 }[extMatch[1].toUpperCase()];
+    } else {
+      const bandLabelMatch = s.match(/\b(?:band|b)\s*([1-6])\b/i) || s.match(/\/\s*([1-6])\s*$/) || s.match(/\(\s*([1-6])\s*\)/);
+      if (bandLabelMatch) band = parseInt(bandLabelMatch[1], 10);
+    }
+    const leadNumMatch = s.match(/^([+\-]?\d+(?:\.\d+)?)/);
+    const mark = leadNumMatch ? Number(leadNumMatch[1]) : cleanNum(s);
+    if (Number.isNaN(band) && !Number.isNaN(mark) && mark >= 0 && mark <= 100) {
+      band = markToBand(mark);
+    }
+    return { mark, band };
+  }
+
   function parsePrincipalsList(rows, targetCourseName) {
-    const hdrIdx = findHeaderRow(rows, ["student", "candidate", "course", "subject", "hsc mark", "exam mark", "assessment", "band", "rank"]);
-    const headers = rows[hdrIdx].map(normalizeHeader);
+    const hdrIdx = findHeaderRow(rows, ["student", "candidate", "name", "course", "subject", "hsc mark", "exam mark", "assessment", "band", "rank", "result"]);
+    const rawHeaders = rows[hdrIdx] || [];
+    const headers = rawHeaders.map(normalizeHeader);
 
     const findCol = (preds, excludePred) => {
       for (const p of preds) {
@@ -251,56 +275,81 @@ window.RAP_PARSER = (function () {
       return -1;
     };
 
-    const studentIdx = findCol(["student", "candidate", "name", "pupil", "id"]);
+    const studentIdx = findCol(["student name", "student", "candidate", "name", "pupil", "student number", "id"]);
     const courseIdx = findCol(["course name", "course", "subject"]);
-    const hscMarkIdx = findCol(["hsc mark", "final mark", "total mark", "hsc", "mark"], h => h.includes("assess") || h.includes("exam") || h.includes("mod"));
-    const examMarkIdx = findCol(["exam mark", "examination mark"]);
+    const hscMarkIdx = findCol(["hsc mark", "final mark", "total mark", "hsc", "result", "score", "aligned", "mark"], h => h.includes("assess") || h.includes("exam") || h.includes("mod") || h.includes("rank"));
+    const examMarkIdx = findCol(["exam mark", "examination mark", "exam"]);
     const bandIdx = findCol(["performance band", "band"]);
     const rankIdx = findCol(["course rank", "rank"]);
 
     const records = [];
-    let lastStudent = "";
-    for (let i = hdrIdx + 1; i < rows.length; i++) {
-      const r = rows[i];
-      if (!r || r.every(c => !c)) continue;
+    // Detect WIDE matrix format: Student column exists, NO single Course column, and >= 2 other columns act as course names
+    const isWideMatrix = courseIdx === -1 && rawHeaders.length >= 3 && studentIdx !== -1;
 
-      let student = studentIdx >= 0 ? (r[studentIdx] || "").trim() : "";
-      const course = courseIdx >= 0 ? (r[courseIdx] || "").trim() : (targetCourseName || "");
-      let mark = hscMarkIdx >= 0 ? cleanNum(r[hscMarkIdx]) : NaN;
-      if (Number.isNaN(mark) && examMarkIdx >= 0) mark = cleanNum(r[examMarkIdx]);
+    if (isWideMatrix) {
+      const skipCols = new Set([studentIdx]);
+      headers.forEach((h, idx) => {
+        if (!h || /^(student|candidate|number|id|total|average|mean|atar|units|gender|roll)/.test(h)) {
+          skipCols.add(idx);
+        }
+      });
 
-      let band = NaN;
-      if (bandIdx >= 0) {
-        const rawBand = String(r[bandIdx] || "").trim().toUpperCase();
-        if (/^E[1-4]$/.test(rawBand)) {
-          // Extension band mapping: E4->6, E3->5, E2->4, E1->3
-          band = { E4: 6, E3: 5, E2: 4, E1: 3 }[rawBand];
-        } else {
-          band = parseInt(rawBand.replace(/[^0-9]/g, ""), 10);
+      for (let i = hdrIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.every(c => !c)) continue;
+        const student = (r[studentIdx] || "").trim() || `Row ${i}`;
+        if (/^(total|mean|average|cohort|summary|state)/i.test(student)) continue;
+
+        for (let c = 0; c < rawHeaders.length; c++) {
+          if (skipCols.has(c)) continue;
+          const courseName = (rawHeaders[c] || "").trim();
+          const cell = (r[c] || "").trim();
+          if (!courseName || !cell) continue;
+          const { mark, band } = extractMarkAndBand(cell);
+          if (Number.isNaN(mark) && Number.isNaN(band)) continue;
+          records.push({ student, course: courseName, mark, band, explicitRank: NaN });
         }
       }
-      if (Number.isNaN(band) && !Number.isNaN(mark)) {
-        band = markToBand(mark);
+    } else {
+      let lastStudent = "";
+      for (let i = hdrIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.every(c => !c)) continue;
+
+        let student = studentIdx >= 0 ? (r[studentIdx] || "").trim() : "";
+        const course = courseIdx >= 0 ? (r[courseIdx] || "").trim() : (targetCourseName || "");
+        let mark = hscMarkIdx >= 0 ? extractMarkAndBand(r[hscMarkIdx]).mark : NaN;
+        if (Number.isNaN(mark) && examMarkIdx >= 0) mark = extractMarkAndBand(r[examMarkIdx]).mark;
+
+        let band = NaN;
+        if (bandIdx >= 0) {
+          const parsedBand = extractMarkAndBand(r[bandIdx]);
+          band = parsedBand.band;
+          if (Number.isNaN(band) && !Number.isNaN(parsedBand.mark) && parsedBand.mark >= 1 && parsedBand.mark <= 6) {
+            band = Math.round(parsedBand.mark);
+          }
+        }
+        if (Number.isNaN(band) && !Number.isNaN(mark)) {
+          band = markToBand(mark);
+        }
+
+        const explicitRank = rankIdx >= 0 ? parseInt(String(r[rankIdx]).replace(/[^0-9]/g, ""), 10) : NaN;
+
+        if (/^(total|mean|average|cohort|summary|state)/i.test(student || course)) continue;
+
+        if (student) {
+          lastStudent = student;
+        } else if (course && lastStudent && (!Number.isNaN(mark) || !Number.isNaN(band))) {
+          student = lastStudent;
+        } else if (!student && (!Number.isNaN(mark) || !Number.isNaN(band))) {
+          student = `Row ${i}`;
+        }
+
+        if (!course && Number.isNaN(mark) && Number.isNaN(band)) continue;
+        if (Number.isNaN(mark) && Number.isNaN(band)) continue;
+
+        records.push({ student, course, mark, band, explicitRank });
       }
-
-      const explicitRank = rankIdx >= 0 ? parseInt(String(r[rankIdx]).replace(/[^0-9]/g, ""), 10) : NaN;
-
-      // Skip summary/header rows
-      if (/^(total|mean|average|cohort|summary)/i.test(student || course)) continue;
-
-      // Fill down student name if NESA grouped layout leaves Student blank on subsequent course rows
-      if (student) {
-        lastStudent = student;
-      } else if (course && lastStudent && (!Number.isNaN(mark) || !Number.isNaN(band))) {
-        student = lastStudent;
-      } else if (!student && (!Number.isNaN(mark) || !Number.isNaN(band))) {
-        student = `Row ${i}`;
-      }
-
-      if (!course && Number.isNaN(mark) && Number.isNaN(band)) continue;
-      if (Number.isNaN(mark) && Number.isNaN(band)) continue;
-
-      records.push({ student, course, mark, band, explicitRank });
     }
 
     const detectedCourses = new Set();
@@ -355,12 +404,63 @@ window.RAP_PARSER = (function () {
       matchedStudents,
       totalRows: records.length,
       detectedCourses: Array.from(detectedCourses),
+      detectedHeaders: rawHeaders.filter(Boolean),
       bands,
       ranks,
       meanMark: markCount > 0 ? (totalMark / markCount).toFixed(1) : "",
       summary: matchedStudents > 0
         ? `Matched ${matchedStudents} student(s) for "${targetCourseName || Array.from(detectedCourses)[0]}". Auto-calculated Band distribution & Course Rankings.`
-        : `Parsed ${records.length} rows, but none matched "${targetCourseName}". Detected courses: ${Array.from(detectedCourses).join(", ") || "none"}.`
+        : `Parsed ${records.length} rows, but none matched "${targetCourseName}". Detected courses: ${Array.from(detectedCourses).join(", ") || "none"}. Headers seen: [${rawHeaders.filter(Boolean).slice(0, 8).join(" | ")}]`
+    };
+  }
+
+  function parseBandTable(rows, targetCourseName) {
+    const hdrIdx = findHeaderRow(rows, ["course", "band 6", "band 5", "band 4", "band 3", "band 2", "band 1", "number", "school"]);
+    const headers = (rows[hdrIdx] || []).map(normalizeHeader);
+    const bands = { band6: 0, band5: 0, band4: 0, band3: 0, band2: 0, band1: 0 };
+
+    // Layout 1: Columns are Band 6, Band 5, Band 4, Band 3, Band 2, Band 1
+    const bandCols = {};
+    [6, 5, 4, 3, 2, 1].forEach(b => {
+      const idx = headers.findIndex(h => h === `band ${b}` || h === `b${b}` || h.includes(`band ${b}`));
+      if (idx !== -1) bandCols[b] = idx;
+    });
+
+    if (Object.keys(bandCols).length >= 3 && rows.length > hdrIdx + 1) {
+      const courseCol = headers.findIndex(h => h.includes("course") || h.includes("subject"));
+      let targetRow = rows[hdrIdx + 1];
+      if (courseCol !== -1 && targetCourseName) {
+        const matched = rows.slice(hdrIdx + 1).find(r => courseNamesMatch(r[courseCol], targetCourseName));
+        if (matched) targetRow = matched;
+      }
+      if (targetRow) {
+        Object.entries(bandCols).forEach(([b, colIdx]) => {
+          const val = cleanNum(targetRow[colIdx]);
+          if (!Number.isNaN(val)) bands["band" + b] = Math.round(val);
+        });
+      }
+    } else {
+      // Layout 2: Rows are Band 6 .. Band 1, column is School Count / Number
+      const countCol = headers.findIndex(h => h.includes("school") || h.includes("number") || h.includes("count") || h.includes("student"));
+      const colIdx = countCol !== -1 ? countCol : 1;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const lbl = normalizeHeader(r[0]);
+        for (let b = 1; b <= 6; b++) {
+          if (lbl === `band ${b}` || lbl === `b${b}`) {
+            const val = cleanNum(r[colIdx]);
+            if (!Number.isNaN(val)) bands["band" + b] = Math.round(val);
+          }
+        }
+      }
+    }
+
+    const total = Object.values(bands).reduce((s, n) => s + n, 0);
+    return {
+      type: "bandTable",
+      bands,
+      total,
+      summary: `Extracted Band 1–6 distribution (${total} total student results).`
     };
   }
 
@@ -517,6 +617,7 @@ window.RAP_PARSER = (function () {
 
     if (type === "itemAnalysis") return parseItemAnalysis(rows);
     if (type === "principalsList") return parsePrincipalsList(rows, options.courseName || "");
+    if (type === "bandTable") return parseBandTable(rows, options.courseName || "");
     if (type === "components") return parseComponents(rows);
     if (type === "groupStats") return parseGroupStats(rows, rawText, options.courseName || "");
 
