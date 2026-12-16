@@ -156,8 +156,9 @@ window.RAP_PARSER = (function () {
 
     let qIdx = findCol(["question", "item", "q no", "q"]);
     let marksIdx = findCol(["max mark", "marks available", "marks", "max", "value"]);
-    let stateIdx = findCol(["state mean", "state"], h => h.includes("or") || h.includes("diff") || h.includes("var"));
-    let schoolIdx = findCol(["west wallsend", "school mean", "class mean", "group mean", "school"]);
+    let stateIdx = findCol(["state mean", "state"], h => h.includes("or") || h.includes("diff") || h.includes("var") || h.includes("count") || h.includes("student"));
+    let schoolIdx = findCol(["west wallsend", "school mean", "class mean", "group mean", "school"], h => h.includes("count") || h.includes("student") || h.includes("candidate"));
+    let countIdx = findCol(["school count", "no of students", "number of students", "school candidates", "candidates", "students", "school n", "count"], h => h.includes("state"));
     let contentIdx = findCol(["content", "topic", "module", "area"]);
     let outcomeIdx = findCol(["outcome", "syllabus"]);
 
@@ -174,6 +175,7 @@ window.RAP_PARSER = (function () {
     }
 
     const items = [];
+    let skippedUnselected = 0;
     for (let i = hdrIdx + 1; i < rows.length; i++) {
       const r = rows[i];
       if (!r || r.every(c => !c)) continue;
@@ -183,6 +185,17 @@ window.RAP_PARSER = (function () {
       const marks = marksIdx >= 0 ? cleanNum(r[marksIdx]) : NaN;
       const state = stateIdx >= 0 ? cleanNum(r[stateIdx]) : NaN;
       const school = schoolIdx >= 0 ? cleanNum(r[schoolIdx]) : NaN;
+      const schoolCount = countIdx >= 0 ? cleanNum(r[countIdx]) : NaN;
+
+      // Skip questions not selected/attempted by West Wallsend students
+      if (countIdx >= 0 && (Number.isNaN(schoolCount) || schoolCount <= 0)) {
+        skippedUnselected++;
+        continue;
+      }
+      if (Number.isNaN(school)) {
+        skippedUnselected++;
+        continue;
+      }
       if (Number.isNaN(state) && Number.isNaN(school) && Number.isNaN(marks)) continue;
 
       items.push({
@@ -190,6 +203,7 @@ window.RAP_PARSER = (function () {
         marks: Number.isNaN(marks) ? "" : String(marks),
         state: Number.isNaN(state) ? "" : state.toFixed(2).replace(/\.00$/, ""),
         school: Number.isNaN(school) ? "" : school.toFixed(2).replace(/\.00$/, ""),
+        schoolCount: Number.isNaN(schoolCount) ? "" : String(schoolCount),
         content: contentIdx >= 0 ? (r[contentIdx] || "").trim() : "",
         outcomes: outcomeIdx >= 0 ? (r[outcomeIdx] || "").trim() : ""
       });
@@ -198,7 +212,8 @@ window.RAP_PARSER = (function () {
     return {
       type: "itemAnalysis",
       items,
-      summary: `Parsed ${items.length} exam item${items.length === 1 ? "" : "s"} (State vs. West Wallsend means).`
+      skippedUnselected,
+      summary: `Parsed ${items.length} exam item${items.length === 1 ? "" : "s"} attempted by West Wallsend${skippedUnselected ? ` (removed ${skippedUnselected} unselected item${skippedUnselected === 1 ? "" : "s"} with no school count/score)` : ""}.`
     };
   }
 

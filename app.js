@@ -455,7 +455,7 @@
   }
 
   function renderItemDivergenceSvg(items) {
-    const valid = (items || []).filter(r => hasVal(r.state) && hasVal(r.school));
+    const valid = (items || []).filter(r => hasVal(r.state) && hasVal(r.school) && (!hasVal(r.schoolCount) || Number(r.schoolCount) > 0));
     if (valid.length === 0) {
       return `<p class="section-desc">Enter or import Item Analysis State &amp; West Wallsend means to visualise question-by-question variance.</p>`;
     }
@@ -1028,9 +1028,14 @@
         <div class="section-header">
           <div>
             <h3 class="section-title">Item Analysis &amp; Item Analysis Table</h3>
-            <p class="section-desc">RAP Home Page &rarr; Course HSC Data &rarr; Item Analysis Table. Items below the state mean are automatically highlighted in red.</p>
+            <p class="section-desc">RAP Home Page &rarr; Course HSC Data &rarr; Item Analysis Table. Items below the state mean are automatically highlighted in red (unselected options with no school count are automatically omitted).</p>
           </div>
-          <button type="button" class="btn btn-sm btn-outline" data-action="add-item">+ Add Question Row</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${(h.itemAnalysis || []).some(r => !hasVal(r.school) || (hasVal(r.schoolCount) && Number(r.schoolCount) <= 0)) ? `
+              <button type="button" class="btn btn-sm btn-outline" data-action="clean-unselected-items">Remove Unselected Rows</button>
+            ` : ""}
+            <button type="button" class="btn btn-sm btn-outline" data-action="add-item">+ Add Question Row</button>
+          </div>
         </div>
 
         <div class="table-wrap" style="margin-bottom:14px;">
@@ -1797,6 +1802,12 @@
       } else if (action === "add-item") {
         course.postHsc.itemAnalysis.push({ q: "", marks: "", state: "", school: "", content: "", outcomes: "" });
         saveState();
+        renderActiveTabContent(course);
+      } else if (action === "clean-unselected-items") {
+        course.postHsc.itemAnalysis = (course.postHsc.itemAnalysis || []).filter(r =>
+          hasVal(r.school) && (!hasVal(r.schoolCount) || Number(r.schoolCount) > 0)
+        );
+        saveState(true);
         renderActiveTabContent(course);
       } else if (action === "remove-item") {
         course.postHsc.itemAnalysis.splice(Number(actEl.dataset.index), 1);
